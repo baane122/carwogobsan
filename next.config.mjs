@@ -17,6 +17,9 @@ const nextConfig = {
     outputFileTracingIncludes: {
       "/s/**/photo.jpg": [
         "./public/images/shop/*.webp",
+        // Sharp loads libvips through a native binding, outside Next’s JS trace.
+        "./node_modules/@img/sharp-libvips-linux-x64/lib/**",
+        "./node_modules/@img/sharp-linux-x64/lib/**",
         "./node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-*.woff2",
         "./node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2",
       ],
