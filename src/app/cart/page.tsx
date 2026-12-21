@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -19,11 +19,12 @@ import {
 import { useLanguage } from "@/components/language-context";
 import { useCartStore } from "@/lib/store";
 import { placeName } from "@/lib/delivery";
-import type { Product } from "@/lib/data";
+import { draftUrl } from "@/lib/whatsapp";
+import { useShop } from "@/lib/shop";
+import { DeliveryBanner } from "./DeliveryBanner";
 import { PickupNote, usd, useDestination, ZonePicker } from "../delivery/ZonePicker";
 import {
   cardCheckout,
-  openChat,
   postOrderApi,
   receiptKey,
   type Settings,
@@ -42,12 +43,16 @@ export default function CartPage() {
   const [hydrated, setHydrated] = useState(false);
   const [pin, setPin] = useState<Pin>();
   const [pickup, setPickup] = useState(false);
-  const [settings, setSettings] = useState<Settings>({});
+  const { products, settings: values, source, refresh } = useShop();
+  const settings = values as Settings;
   const [selected, setSelected] = useState<Payment>("cash");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState<Receipt>();
-  const [stock, setStock] = useState<Map<string, number>>();
+  const byId = useMemo(
+    () => (source === "supabase" ? new Map(products.map((p) => [p.id, p])) : undefined),
+    [source, products],
+  );
   const [changed, setChanged] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const retry = useRef({ payload: "", key: "" });
@@ -69,42 +74,46 @@ export default function CartPage() {
     }
   }, [so]);
 
-  async function loadSettings() {
-    try {
-      const data = await fetch("/api/settings", { cache: "no-store" }).then((r) => r.json());
-      setSettings(data.settings || {});
-    } catch {
-      setSettings({});
-    }
-  }
-
-  async function refreshItems() {
-    try {
-      const data = await fetch("/api/products", { cache: "no-store" }).then((r) => r.json());
-      if (data.source !== "supabase") return;
-      const products = new Map<string, Product>(data.products.map((p: Product) => [p.id, p]));
-      setStock(new Map(Array.from(products, ([id, p]) => [id, p.stock])));
-      const previous = useCartStore.getState().items;
-      if (previous.some((item) => products.has(item.id) && products.get(item.id)?.price !== item.price)) {
-        useCartStore.setState({
-          items: previous.map((item) => ({
-            ...item,
-            price: products.get(item.id)?.price ?? item.price,
-          })),
-        });
-        setChanged(true);
-      }
-    } catch {
-      /* The order endpoint always checks live prices and stock. */
-    }
-  }
-
   const hasItems = items.length > 0;
   useEffect(() => {
-    void loadSettings();
-    if (hasItems) void refreshItems();
-  }, [hasItems]);
-
+    if (!hasItems || !byId) return;
+    const current = useCartStore.getState().items;
+    const changedPrice = current.some((item) => byId.has(item.id) && byId.get(item.id)?.price !== item.price);
+    if (
+      changedPrice ||
+      current.some((item) => byId.has(item.id) && byId.get(item.id)?.image !== item.image)
+    ) {
+      useCartStore.setState({
+        items: current.map((item) => {
+          const p = byId.get(item.id);
+          return p ? { ...item, price: p.price, image: p.image, name: p.name_en, nameSo: p.name_so } : item;
+        }),
+      });
+      if (changedPrice) setChanged(true);
+    }
+  }, [hasItems, byId]);
+  useEffect(() => {
+    if (!hydrated) return;
+    const scroll = () => {
+      if (location.hash === "#delivery") {
+        setPickup(false);
+        requestAnimationFrame(() => document.getElementById("delivery")?.scrollIntoView({ block: "start" }));
+      }
+    };
+    // Next.js can update an in-page link via pushState without emitting hashchange.
+    const followLink = (event: MouseEvent) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element && event.target.closest("a");
+      if (link && link.pathname === "/cart" && link.hash === "#delivery") setPickup(false);
+    };
+    scroll();
+    window.addEventListener("hashchange", scroll);
+    document.addEventListener("click", followLink);
+    return () => {
+      window.removeEventListener("hashchange", scroll);
+      document.removeEventListener("click", followLink);
+    };
+  }, [hydrated]);
   useEffect(() => {
     setPin(undefined);
   }, [pickup, zone?.id, custom]);
@@ -115,7 +124,7 @@ export default function CartPage() {
   const selectedArea = pickup || Boolean(zone && (zone.id !== "other" || deliveryCity.length > 1));
   const subtotal = getTotalPrice();
   const total = subtotal + (fee ?? 0);
-  const unavailable = (id: string, n: number) => n > (stock ? (stock.get(id) ?? 0) : 99);
+  const unavailable = (id: string, n: number) => n > (byId ? (byId.get(id)?.stock ?? 0) : 99);
   const unavailableItems = items.some((i) => unavailable(i.id, i.quantity));
   const methods: { id: Payment; name: string; icon: typeof Store }[] = [];
   methods.push({
@@ -131,7 +140,7 @@ export default function CartPage() {
   });
   if (!quote || !settings.zaad?.trim()) methods.push({ id: "zaad", name: "ZAAD", icon: Smartphone });
   if (!quote || !settings.edahab?.trim()) methods.push({ id: "edahab", name: "eDahab", icon: Smartphone });
-  if (!quote && selectedArea && settings.stripe_enabled && total >= 0.5 && total <= 999999.99)
+  if (!quote && selectedArea && settings.stripe_enabled === true && total >= 0.5 && total <= 999999.99)
     methods.push({ id: "stripe", name: so ? "Kaarka bangiga" : "Credit or debit card", icon: CreditCard });
   const payment = methods.find((m) => m.id === selected)?.id || "cash";
   const mobile = payment === "zaad" || payment === "edahab";
@@ -152,29 +161,25 @@ export default function CartPage() {
 
   function whatsapp(requestQuote: boolean) {
     const d = details();
-    const delivery = pickup
-      ? so
-        ? "Dukaanka ayaan ka qaadayaa"
-        : "Store pickup"
-      : [placeName(deliveryCity, so), placeName(zone?.district || "", so), d.address]
-          .filter(Boolean)
-          .join(", ");
-    openChat({
+    const destination = [placeName(deliveryCity, so), placeName(zone?.district || "", so), d.address]
+      .filter(Boolean)
+      .join(", ");
+    const url = draftUrl(values, {
       so,
       quote: requestQuote,
       items,
-      number: settings.whatsapp,
-      delivery,
+      pickup,
+      destination,
       name: d.customer_name,
       phone: d.customer_phone,
-      subtotal,
       fee,
     });
+    window.open(url, "_blank", "noopener,noreferrer");
   }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!direct || busy || unavailableItems) return;
+    if (!hasItems || !direct || busy || unavailableItems) return;
     if (!selectedArea) {
       setError(so ? "Dooro goobta." : "Select a delivery area first.");
       return;
@@ -220,9 +225,9 @@ export default function CartPage() {
       }
     } catch (err) {
       const result = err as { code?: string; message?: string };
-      if (["price_changed", "stock_unavailable"].includes(result.code || "")) void refreshItems();
+      if (["price_changed", "stock_unavailable"].includes(result.code || "")) void refresh();
       if (["fee_changed", "zone_unavailable"].includes(result.code || "")) void destination.load();
-      if (result.code === "payment_unavailable") void loadSettings();
+      if (result.code === "payment_unavailable") void refresh();
       setError(
         so
           ? "Dalabka lama xaqiijin. Hubi faahfaahinta ama WhatsApp nagala soo xidhiidh."
@@ -250,109 +255,112 @@ export default function CartPage() {
         startAgain={() => setReceipt(undefined)}
       />
     );
-  if (!hasItems)
-    return (
-      <div className={s.center}>
-        <div className={s.stamp}>
-          <ShoppingBag />
-        </div>
-        <h1>{so ? "Dambiishaadu way madhan tahay" : "Your cart is empty"}</h1>
-        <p>
-          {error ||
-            (so
-              ? "Dooro alaabta aad gurigaaga u baahan tahay."
-              : "Find something for your kitchen or table.")}
-        </p>
-        <Link className={s.primary} href="/products">
-          {so ? "Bilow wax iibsiga" : "Explore products"}
-          <ArrowRight size={18} />
-        </Link>
-        <Link className={s.more} href="/delivery">
-          <Truck size={17} />
-          {so ? "Hubi gaadhsiinta" : "Check delivery fees"}
-        </Link>
-      </div>
-    );
 
+  const destinationName = [placeName(deliveryCity, so), placeName(zone?.district || "", so)]
+    .filter(Boolean)
+    .join(", ");
   return (
     <form className={s.wrap} ref={form} onSubmit={submit}>
       <header className={s.heading}>
         <h1>
-          {so ? "Dambiishaada" : "Your cart"} <sup>{getTotalItems()}</sup>
+          {so ? "Dambiishaada" : "Your cart"}
+          <span>{getTotalItems()}</span>
         </h1>
         <Link className={s.more} href="/products">
-          {so ? "Ku dar" : "Shop more"}
+          {so ? "Dukaanka" : hasItems ? "Shop more" : "Shop all"}
           <ArrowRight size={16} />
         </Link>
       </header>
-      <div className={s.columns}>
+      <div className={hasItems ? s.columns : s.emptyGrid}>
         <fieldset className={s.main} disabled={busy}>
           {changed && (
             <p className={s.warning} role="status">
               {so ? "Qiimaha ayaa isbeddelay. Hubi wadarta." : "Prices have changed. Check your new total."}
             </p>
           )}
-          <div className={s.list}>
-            {items.map((item, index) => {
-              const title = (so && item.nameSo) || item.name;
-              return (
-                <article className={s.item} key={item.id}>
-                  <Link className={s.image} href={"/products/" + item.id}>
-                    <Image
-                      unoptimized
-                      priority={index < 2}
-                      src={item.image}
-                      alt={title}
-                      fill
-                      sizes="110px"
-                    />
-                  </Link>
-                  <div className={s.info}>
-                    <Link href={"/products/" + item.id}>{title}</Link>
-                    <div className={s.price}>{usd(item.price * item.quantity)}</div>
-                    {unavailable(item.id, item.quantity) && (
-                      <small>
-                        {so ? "Inta hadhay" : "Available"} · {stock?.get(item.id) || 0}
-                      </small>
-                    )}
-                    <div className={s.adjust}>
-                      <div className={s.stepper}>
+          {!hasItems ? (
+            <div className={s.empty}>
+              <div className={s.emptyBag}>
+                <ShoppingBag size={26} />
+              </div>
+              <div>
+                <h2>{so ? "Dambiishaadu way madhan tahay" : "Your cart is empty"}</h2>
+                <p>
+                  {error ||
+                    (so
+                      ? "Qiimaha keenista halkan ka hubi."
+                      : "You can check delivery fees before you shop.")}
+                </p>
+                <Link className={s.shop} href="/products">
+                  {so ? "Bilow wax iibsiga" : "Explore products"}
+                  <ArrowRight size={16} />
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <div className={s.list}>
+              {items.map((item, index) => {
+                const title = (so && item.nameSo) || item.name;
+                return (
+                  <article className={s.item} key={item.id}>
+                    <Link className={s.image} href={"/products/" + item.id}>
+                      <Image
+                        unoptimized
+                        priority={index < 2}
+                        src={item.image}
+                        alt={title}
+                        fill
+                        sizes="110px"
+                      />
+                    </Link>
+                    <div className={s.info}>
+                      <div className={s.productTitle}>
+                        <Link href={"/products/" + item.id}>{title}</Link>
+                        <div className={s.price}>{usd(item.price * item.quantity)}</div>
+                      </div>
+                      {unavailable(item.id, item.quantity) && (
+                        <small>
+                          {so ? "Inta hadhay" : "Available"} · {byId?.get(item.id)?.stock || 0}
+                        </small>
+                      )}
+                      <div className={s.adjust}>
+                        <div className={s.stepper}>
+                          <button
+                            type="button"
+                            disabled={item.quantity === 1}
+                            aria-label={so ? "Ka jar" : "Decrease quantity"}
+                            onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                          >
+                            <Minus size={16} />
+                          </button>
+                          <span>{item.quantity}</span>
+                          <button
+                            type="button"
+                            disabled={item.quantity >= 99 || unavailable(item.id, item.quantity + 1)}
+                            aria-label={so ? "Ku dar" : "Increase quantity"}
+                            onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                          >
+                            <Plus size={16} />
+                          </button>
+                        </div>
                         <button
+                          className={s.remove}
                           type="button"
-                          disabled={item.quantity === 1}
-                          aria-label={so ? "Ka jar" : "Decrease quantity"}
-                          onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                          aria-label={(so ? "Ka saar " : "Remove ") + title}
+                          onClick={() => removeItem(item.id)}
                         >
-                          <Minus size={16} />
-                        </button>
-                        <span>{item.quantity}</span>
-                        <button
-                          type="button"
-                          disabled={item.quantity >= 99 || unavailable(item.id, item.quantity + 1)}
-                          aria-label={so ? "Ku dar" : "Increase quantity"}
-                          onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                        >
-                          <Plus size={16} />
+                          <Trash2 size={17} />
                         </button>
                       </div>
-                      <button
-                        className={s.remove}
-                        type="button"
-                        aria-label={(so ? "Ka saar " : "Remove ") + title}
-                        onClick={() => removeItem(item.id)}
-                      >
-                        <Trash2 size={17} />
-                      </button>
                     </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-
-          <section className={s.section}>
-            <h2>{so ? "Sideed u helaysaa?" : "How would you like it?"}</h2>
-            <div className={s.mode}>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+          <section id="delivery" className={s.fulfilment}>
+            <DeliveryBanner pickup={pickup} so={so} />
+            <div className={s.mode} aria-label={so ? "Qaabka dalabka" : "Delivery or pickup"} role="group">
               <button type="button" aria-pressed={!pickup} onClick={() => setPickup(false)}>
                 <Truck size={19} />
                 {so ? "Ii keen" : "Delivery"}
@@ -363,167 +371,189 @@ export default function CartPage() {
               </button>
             </div>
             {pickup ? (
-              <PickupNote />
+              <PickupNote address={values.address} />
             ) : (
               <>
                 <ZonePicker destination={destination} />
-                <label className={s.label}>
-                  {so ? "Cinwaanka iyo meel caan ah" : "Address and nearby landmark"}
-                  <input
-                    required
-                    minLength={3}
-                    maxLength={300}
-                    autoComplete="street-address"
-                    name="address"
-                    placeholder={
-                      so ? "Jidka, guriga ama dhisme kuu dhow" : "Street, building, or nearby shop"
-                    }
-                  />
-                </label>
-                {selectedArea && <DeliveryPin key={zone?.id + custom} pin={pin} onChange={setPin} />}
+                {!hasItems ? (
+                  <a
+                    href={draftUrl(values, { so, quote: true, destination: destinationName })}
+                    className={s.whats}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <MessageCircle size={18} />
+                    {so ? "Qiimaha ku weydii WhatsApp" : "Request quote on WhatsApp"}
+                  </a>
+                ) : (
+                  <>
+                    <label className={s.label}>
+                      {so ? "Cinwaanka iyo meel caan ah" : "Address and nearby landmark"}
+                      <input
+                        required
+                        minLength={3}
+                        maxLength={300}
+                        autoComplete="street-address"
+                        name="address"
+                        placeholder={
+                          so ? "Jidka, guriga ama dhisme kuu dhow" : "Street, building, or nearby shop"
+                        }
+                      />
+                    </label>
+                    {selectedArea && <DeliveryPin key={zone?.id + custom} pin={pin} onChange={setPin} />}
+                  </>
+                )}
               </>
             )}
           </section>
-          <section className={s.section}>
-            <h2>{so ? "Xogtaada" : "Your details"}</h2>
-            <div className={s.contact}>
-              <label className={s.label}>
-                {so ? "Magacaaga" : "Full name"}
-                <input required minLength={2} maxLength={120} autoComplete="name" name="name" />
-              </label>
-              <label className={s.label}>
-                {so ? "Telefoonka" : "Phone number"}
-                <input
-                  required
-                  minLength={7}
-                  maxLength={25}
-                  type="tel"
-                  autoComplete="tel"
-                  name="phone"
-                  placeholder="+252 63 …"
-                />
-              </label>
-            </div>
-            <label className={s.label}>
-              {so ? "Faahfaahin dheeraad ah" : "Order notes"}{" "}
-              <span>{so ? "(ikhtiyaari)" : "(optional)"}</span>
-              <input maxLength={1000} name="notes" />
-            </label>
-          </section>
-          <section className={s.section}>
-            <h2>{so ? "Lacag bixinta" : "Payment"}</h2>
-            {methods.map(({ id, name, icon: Icon }) => (
-              <label key={id} className={s.payment}>
-                <Icon size={21} />
-                {name}
-                <input
-                  type="radio"
-                  name="payment"
-                  value={id}
-                  checked={payment === id}
-                  onChange={() => setSelected(id)}
-                />
-              </label>
-            ))}
-            {merchant && (
-              <div className={s.transfer} key={payment}>
-                <strong>
-                  {payment === "zaad" ? "ZAAD" : "eDahab"} · {merchant} · {usd(total)}
-                </strong>
-                <p>
-                  {so
-                    ? "Marka hore dukaanka ka xaqiiji alaabta iyo lambarka. Geli tixraaca lacagta si loo hubiyo. Ha gelin PIN."
-                    : "Confirm stock and the payee with the shop before transferring. Enter your receipt reference for staff verification. Never enter a PIN."}
-                </p>
+          {hasItems && (
+            <>
+              <section className={s.section}>
+                <h2>{so ? "Xogtaada" : "Your details"}</h2>
+                <div className={s.contact}>
+                  <label className={s.label}>
+                    {so ? "Magacaaga" : "Full name"}
+                    <input required minLength={2} maxLength={120} autoComplete="name" name="name" />
+                  </label>
+                  <label className={s.label}>
+                    {so ? "Telefoonka" : "Phone number"}
+                    <input
+                      required
+                      minLength={7}
+                      maxLength={25}
+                      type="tel"
+                      autoComplete="tel"
+                      name="phone"
+                      placeholder="+252 63 …"
+                    />
+                  </label>
+                </div>
                 <label className={s.label}>
-                  {so ? "Tixraaca lacagta" : "Transaction reference"}
-                  <input required name="reference" minLength={3} maxLength={100} autoComplete="off" />
+                  {so ? "Faahfaahin dheeraad ah" : "Order notes"}{" "}
+                  <span>{so ? "(ikhtiyaari)" : "(optional)"}</span>
+                  <input maxLength={1000} name="notes" />
                 </label>
-              </div>
-            )}
-            {mobile && !merchant && (
-              <p className={s.transfer}>
-                {so
-                  ? "Lacagta sii shaqaalaha markaad alaabta hesho. Hadda waxba ha dirin."
-                  : "Pay our staff when you receive your items. No transfer is due now."}
+              </section>
+              <section className={s.section}>
+                <h2>{so ? "Lacag bixinta" : "Payment"}</h2>
+                <div className={s.paymentGrid}>
+                  {methods.map(({ id, name, icon: Icon }) => (
+                    <label key={id} className={s.payment}>
+                      <Icon size={21} />
+                      {name}
+                      <input
+                        type="radio"
+                        name="payment"
+                        value={id}
+                        checked={payment === id}
+                        onChange={() => setSelected(id)}
+                      />
+                    </label>
+                  ))}
+                </div>
+                {merchant && (
+                  <div className={s.transfer} key={payment}>
+                    <strong>
+                      {payment === "zaad" ? "ZAAD" : "eDahab"} · {merchant} · {usd(total)}
+                    </strong>
+                    <p>
+                      {so
+                        ? "Marka hore dukaanka ka xaqiiji alaabta iyo lambarka. Geli tixraaca lacagta si loo hubiyo. Ha gelin PIN."
+                        : "Confirm stock and the payee with the shop before transferring. Enter your receipt reference for staff verification. Never enter a PIN."}
+                    </p>
+                    <label className={s.label}>
+                      {so ? "Tixraaca lacagta" : "Transaction reference"}
+                      <input required name="reference" minLength={3} maxLength={100} autoComplete="off" />
+                    </label>
+                  </div>
+                )}
+                {mobile && !merchant && (
+                  <p className={s.transfer}>
+                    {so
+                      ? "Lacagta sii shaqaalaha markaad alaabta hesho. Hadda waxba ha dirin."
+                      : "Pay our staff when you receive your items. No transfer is due now."}
+                  </p>
+                )}
+              </section>
+            </>
+          )}{" "}
+        </fieldset>
+        {hasItems && (
+          <aside className={s.summary}>
+            <h2>{so ? "Dalabkaaga" : "Order summary"}</h2>
+            <div className={s.row}>
+              <span>{so ? "Alaabta" : "Subtotal"}</span>
+              <strong>{usd(subtotal)}</strong>
+            </div>
+            <div className={s.row}>
+              <span>{pickup ? (so ? "Dukaanka" : "Pickup") : so ? "Gaadhsiinta" : "Delivery"}</span>
+              <strong>
+                {!selectedArea
+                  ? so
+                    ? "Dooro goob"
+                    : "Select area"
+                  : fee === null
+                    ? so
+                      ? "La xaqiijinayo"
+                      : "By quote"
+                    : fee === 0
+                      ? so
+                        ? "Bilaash"
+                        : "Free"
+                      : usd(fee)}
+              </strong>
+            </div>
+            <div className={s.total} aria-live="polite">
+              <span>
+                {fee === null ? (so ? "Alaabta oo keliya" : "Items only") : so ? "Wadarta" : "Total"}
+              </span>
+              <strong>{usd(total)}</strong>
+            </div>
+            {error && (
+              <p className={s.warning} role="alert">
+                {error}
               </p>
             )}
-          </section>
-        </fieldset>
-        <aside className={s.summary}>
-          <h2>{so ? "Dalabkaaga" : "Order summary"}</h2>
-          <div className={s.row}>
-            <span>{so ? "Alaabta" : "Subtotal"}</span>
-            <strong>{usd(subtotal)}</strong>
-          </div>
-          <div className={s.row}>
-            <span>{pickup ? (so ? "Dukaanka" : "Pickup") : so ? "Gaadhsiinta" : "Delivery"}</span>
-            <strong>
-              {!selectedArea
-                ? so
-                  ? "Dooro goob"
-                  : "Select area"
-                : fee === null
+            {items.length > 50 && (
+              <p className={s.warning}>
+                {so
+                  ? "Dalabka weyn isticmaal WhatsApp."
+                  : "For more than 50 different products, order on WhatsApp."}
+              </p>
+            )}
+            {direct && (
+              <button
+                className={s.primary}
+                type="submit"
+                disabled={busy || unavailableItems || items.length > 50}
+              >
+                {busy
                   ? so
-                    ? "La xaqiijinayo"
-                    : "By quote"
-                  : fee === 0
+                    ? "Sug…"
+                    : "Please wait…"
+                  : quote
                     ? so
-                      ? "Bilaash"
-                      : "Free"
-                    : usd(fee)}
-            </strong>
-          </div>
-          <div className={s.total} aria-live="polite">
-            <span>
-              {fee === null ? (so ? "Alaabta oo keliya" : "Items only") : so ? "Wadarta" : "Total"}
-            </span>
-            <strong>{usd(total)}</strong>
-          </div>
-          {error && (
-            <p className={s.warning} role="alert">
-              {error}
-            </p>
-          )}
-          {items.length > 50 && (
-            <p className={s.warning}>
-              {so
-                ? "Dalabka weyn isticmaal WhatsApp."
-                : "For more than 50 different products, order on WhatsApp."}
-            </p>
-          )}
-          {direct && (
-            <button
-              className={s.primary}
-              type="submit"
-              disabled={busy || unavailableItems || items.length > 50}
-            >
-              {busy
-                ? so
-                  ? "Sug…"
-                  : "Please wait…"
-                : quote
-                  ? so
-                    ? "Codso qiimaha"
-                    : "Request delivery quote"
-                  : payment === "stripe"
-                    ? so
-                      ? "Bixi lacagta"
-                      : "Continue to payment"
-                    : so
-                      ? "Dir dalabka"
-                      : "Place order"}
-              <ArrowRight size={18} />
+                      ? "Codso qiimaha"
+                      : "Request delivery quote"
+                    : payment === "stripe"
+                      ? so
+                        ? "Bixi lacagta"
+                        : "Continue to payment"
+                      : so
+                        ? "Dir dalabka"
+                        : "Place order"}
+                <ArrowRight size={18} />
+              </button>
+            )}
+            <button type="button" className={s.whats} disabled={busy} onClick={() => whatsapp(false)}>
+              <MessageCircle size={19} />
+              {so ? "WhatsApp ku dalbo" : "Order on WhatsApp"}
             </button>
-          )}
-          <button type="button" className={s.whats} disabled={busy} onClick={() => whatsapp(false)}>
-            <MessageCircle size={19} />
-            {so ? "WhatsApp ku dalbo" : "Order on WhatsApp"}
-          </button>
-          <button type="button" className={s.secondary} disabled={busy} onClick={() => whatsapp(true)}>
-            {so ? "Qiimaha ku weydii WhatsApp" : "Request quote on WhatsApp"}
-          </button>
-        </aside>
+            <button type="button" className={s.secondary} disabled={busy} onClick={() => whatsapp(true)}>
+              {so ? "Qiimaha ku weydii WhatsApp" : "Request quote on WhatsApp"}
+            </button>
+          </aside>
+        )}
       </div>
     </form>
   );

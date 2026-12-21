@@ -1,0 +1,95 @@
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+.body p {
+  overflow-wrap: anywhere;
+}
+.body .upload {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+  border: 1px dashed #cbb6b2;
+  border-radius: 15px;
+  background: #fffbf8;
+  padding: 20px;
+  cursor: pointer;
+  color: #272328;
+  font-size: 15px;
+}
+.upload svg {
+  color: #c62e20;
+  flex: none;
+}
+.upload small {
+  display: block;
+  margin-top: 5px;
+}
+.upload:focus-within,
+.upload:hover {
+  border-color: #bd2016;
+  background: #fff4ee;
+}
+.controls {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.controls > div {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.controls select {
+  max-width: 140px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(142px, 44%), 1fr));
+  gap: 18px 12px;
+}
+.grid[data-picker="true"] {
+  grid-template-columns: repeat(auto-fill, minmax(min(128px, 44%), 1fr));
+}
+.asset {
+  min-width: 0;
+}
+.asset > div {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 13px;
+  background: #f7f6f4;
+  border: 1px solid var(--line);
+}
+.asset img {
+  object-fit: contain;
+  transition: transform 0.3s ease;
+}
+.asset:hover img {
+  transform: scale(1.05);
+}
+.asset:hover > div {
+  border-color: var(--accent);
+}
+.asset span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  justify-content: space-between;
+  margin: 9px 2px 0;
+}
+.asset b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+}
+.asset svg {
+  flex: none;
+  color: var(--accent);
+}

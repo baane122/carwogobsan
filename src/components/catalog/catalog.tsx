@@ -1,10 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   ArrowDownUp,
+  LayoutGrid,
   ArrowRight,
   ChevronLeft,
   ChevronRight,
@@ -36,7 +38,8 @@ const newest = (p: Product & { created_at?: string }) => Date.parse(p.created_at
 export default function Catalog({ savedOnly = false }: { savedOnly?: boolean }) {
   const { language } = useLanguage();
   const so = language === "so";
-  const { categories, products, saved, busy } = useShop();
+  const { categories, products, saved, busy, source, refresh } = useShop();
+  const loading = busy && products.length === 0;
   const params = useSearchParams();
   const rail = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -79,8 +82,17 @@ export default function Catalog({ savedOnly = false }: { savedOnly?: boolean }) 
   }
 
   const active = categories.find((c) => c.slug === category || c.id === category);
-  const count = Number(social) + Number(featured) + Number(stock) + Number(Boolean(min || max));
-  const categoryMap = useMemo(() => new Map(categories.map((item) => [item.id, item])), [categories]);
+  const count = Number(featured) + Number(stock) + Number(Boolean(min || max));
+  const searchData = useMemo(() => {
+    const lookup = new Map(categories.map((c) => [c.id, normalize(c.name_en + " " + c.name_so)]));
+    return new Map(
+      products.map((p) => [
+        p.id,
+        normalize(p.name_en + " " + p.name_so + " " + p.id) + " " + (lookup.get(p.category_id) || ""),
+      ]),
+    );
+  }, [products, categories]);
+  const savedIndex = useMemo(() => new Map(saved.map((id, i) => [id, i])), [saved]);
   const results = useMemo(() => {
     const keywords = normalize(query).split(" ");
     const matches = products.filter((p) => {
@@ -90,24 +102,23 @@ export default function Catalog({ savedOnly = false }: { savedOnly?: boolean }) 
         !["juice-service", "tea-service", "rose-flask", "teal-flask"].includes(p.id)
       )
         return false;
-      if (!p.active || (savedOnly && !saved.includes(p.id))) return false;
+      if (!p.active || (savedOnly && !savedIndex.has(p.id))) return false;
       if (category && category !== "all" && p.category_id !== active?.id) return false;
       if ((featured && !p.featured) || (stock && !p.stock)) return false;
       if ((min && p.price < Number(min)) || (max && p.price > Number(max))) return false;
       if (!query) return true;
-      const cat = categoryMap.get(p.category_id);
-      const index = normalize([p.name_en, p.name_so, cat?.name_en, cat?.name_so, p.id].join(" "));
+      const index = searchData.get(p.id) || "";
       return keywords.every((word) => index.includes(word));
     });
     if (sort === "low") return matches.sort((a, b) => a.price - b.price);
     if (sort === "high") return matches.sort((a, b) => b.price - a.price);
     if (sort === "new") return matches.sort((a, b) => newest(b) - newest(a));
-    if (savedOnly) return matches.sort((a, b) => saved.indexOf(a.id) - saved.indexOf(b.id));
+    if (savedOnly) return matches.sort((a, b) => (savedIndex.get(a.id) ?? 0) - (savedIndex.get(b.id) ?? 0));
     return matches.sort((a, b) => Number(b.featured) - Number(a.featured));
   }, [
     products,
-    categoryMap,
-    saved,
+    searchData,
+    savedIndex,
     savedOnly,
     social,
     sort,
@@ -123,8 +134,11 @@ export default function Catalog({ savedOnly = false }: { savedOnly?: boolean }) 
   useEffect(() => {
     const el = rail.current;
     if (!el) return;
-    const check = () =>
-      setArrows({ start: el.scrollLeft > 1, end: el.scrollLeft + el.offsetWidth < el.scrollWidth - 1 });
+    const check = () => {
+      const start = el.scrollLeft > 1,
+        end = el.scrollLeft + el.offsetWidth < el.scrollWidth - 1;
+      setArrows((prev) => (prev.start === start && prev.end === end ? prev : { start, end }));
+    };
     const observer = new ResizeObserver(check);
     observer.observe(el);
     el.addEventListener("scroll", check, { passive: true });
@@ -138,7 +152,7 @@ export default function Catalog({ savedOnly = false }: { savedOnly?: boolean }) 
       observer.disconnect();
       el.removeEventListener("scroll", check);
     };
-  }, [category, categories, language, busy]);
+  }, [category, categories.length, language, social]);
 
   function apply(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -185,18 +199,29 @@ export default function Catalog({ savedOnly = false }: { savedOnly?: boolean }) 
     low: so ? "Qiime hoose" : "Lowest price",
     high: so ? "Qiime sare" : "Highest price",
   };
-  const savedEmpty = savedOnly && !saved.length;
+  const savedEmpty = savedOnly && !products.some((p) => p.active && savedIndex.has(p.id));
+  const picks = savedEmpty ? products.filter((p) => p.active && p.featured && p.stock > 0).slice(0, 4) : [];
+  const accent = active
+    ? active.image
+    : social || savedOnly
+      ? "/images/shop/tea.webp"
+      : "/images/shop/collection.webp";
   const placeholder = so ? "Raadi alaab" : "Search products";
   const close = so ? "Xidh" : "Close";
 
   return (
     <section className={s.page}>
-      <div className={s.heading}>
-        <h1>{title}</h1>
-        {savedOnly && (
-          <Link href="/products" className={s.more}>
-            {so ? "Dukaanka" : "Shop all"} <ArrowRight size={16} />
-          </Link>
+      <div className={s.hero} data-category={!!active}>
+        <div>
+          <h1>{title}</h1>
+          {savedOnly && (
+            <Link href="/products" className={s.more}>
+              {so ? "Dukaanka" : "Shop all"} <ArrowRight size={16} />
+            </Link>
+          )}
+        </div>
+        {accent && (
+          <Image key={accent} className={s.heroPhoto} src={accent} alt="" fill unoptimized priority />
         )}
       </div>
       {!savedEmpty && (
@@ -262,7 +287,7 @@ export default function Catalog({ savedOnly = false }: { savedOnly?: boolean }) 
                   aria-pressed={!social && (!category || category === "all")}
                   onClick={() => update({ category: "", collection: "" })}
                 >
-                  {so ? "Dhammaan" : "All"}
+                  <LayoutGrid size={15} /> {so ? "Dhammaan" : "All"}
                 </button>
                 <button
                   aria-pressed={social}
@@ -294,7 +319,7 @@ export default function Catalog({ savedOnly = false }: { savedOnly?: boolean }) 
 
           <div className={s.tools}>
             <span aria-live="polite">
-              {busy ? "…" : `${results.length} ${so ? "alaab" : results.length === 1 ? "item" : "items"}`}
+              {loading ? "…" : `${results.length} ${so ? "alaab" : results.length === 1 ? "item" : "items"}`}
             </span>
             <label className={s.sort}>
               <ArrowDownUp size={16} /> {sortLabels[sort] || sortLabels[""]}
@@ -314,6 +339,7 @@ export default function Catalog({ savedOnly = false }: { savedOnly?: boolean }) 
               className={s.filters}
               onClick={() => {
                 setInvalidRange(false);
+                filters.current?.querySelector("form")?.reset();
                 filters.current?.showModal();
               }}
             >
@@ -322,11 +348,6 @@ export default function Catalog({ savedOnly = false }: { savedOnly?: boolean }) 
           </div>
           {(count > 0 || query) && (
             <div className={s.applied}>
-              {social && (
-                <button onClick={() => update({ collection: "" })}>
-                  Facebook <X size={14} />
-                </button>
-              )}
               {query && (
                 <button onClick={() => update({ q: "" })}>
                   “{query}” <X size={14} />
@@ -352,44 +373,65 @@ export default function Catalog({ savedOnly = false }: { savedOnly?: boolean }) 
         </>
       )}
 
-      {busy ? (
+      {loading ? (
         <LoadingGrid />
-      ) : results.length === 0 ? (
-        <div className={s.empty}>
-          {savedEmpty ? <Heart size={40} strokeWidth={1.35} /> : <SearchX size={40} strokeWidth={1.4} />}
-          <h2>
-            {savedEmpty
-              ? so
-                ? "Weli waxba ma kaydsan"
-                : "No saved items yet"
-              : so
-                ? "Alaab lama helin"
-                : "No items found"}
-          </h2>
-          <p>
-            {savedEmpty
-              ? so
-                ? "Taabo wadnaha alaabta aad jeceshahay si aad halkan ugu kaydiso."
-                : "Tap the heart on a product to keep it here."
-              : so
-                ? "Raadi eray kale ama beddel shaandhada."
-                : "Try a different search or clear your filters."}
-          </p>
-          {savedOnly && !count && !query ? (
-            <Link className={s.primary} href="/products">
-              {so ? "Eeg alaabta" : "Explore the shop"} <ArrowRight size={17} />
-            </Link>
-          ) : (
-            <button className={s.primary} onClick={() => update({}, true)}>
-              {so ? "Dib u bilow" : "Clear filters"}
-            </button>
-          )}
+      ) : source === "catalog" && !products.length ? (
+        <div className={s.empty} role="status">
+          <h2>{so ? "Xidhiidhka hubi" : "We couldn’t load the shop"}</h2>
+          <button className={s.primary} onClick={() => void refresh()}>
+            {so ? "Mar kale isku day" : "Try again"}
+          </button>
         </div>
+      ) : results.length === 0 ? (
+        <>
+          <div className={s.empty}>
+            {savedEmpty ? <Heart size={40} strokeWidth={1.35} /> : <SearchX size={40} strokeWidth={1.4} />}
+            <h2>
+              {savedEmpty
+                ? so
+                  ? "Weli waxba ma kaydsan"
+                  : "No saved items yet"
+                : so
+                  ? "Alaab lama helin"
+                  : "No items found"}
+            </h2>
+            <p>
+              {savedEmpty
+                ? so
+                  ? "Taabo wadnaha alaabta aad jeceshahay si aad halkan ugu kaydiso."
+                  : "Tap the heart on a product to keep it here."
+                : so
+                  ? "Raadi eray kale ama beddel shaandhada."
+                  : "Try a different search or clear your filters."}
+            </p>
+            {savedOnly && !count && !query ? (
+              <Link className={s.primary} href="/products">
+                {so ? "Eeg alaabta" : "Explore the shop"} <ArrowRight size={17} />
+              </Link>
+            ) : (
+              <button className={s.primary} onClick={() => update({}, true)}>
+                {so ? "Dib u bilow" : "Clear filters"}
+              </button>
+            )}
+          </div>
+          {picks.length > 0 && (
+            <div className={s.picks}>
+              <div className={s.heading}>
+                <h2>{so ? "Xulashada dukaanka" : "Shop picks"}</h2>
+              </div>
+              <div className={s.four}>
+                {picks.map((p) => (
+                  <ProductCard key={p.id} product={p} />
+                ))}
+              </div>
+            </div>
+          )}
+        </>
       ) : (
         <>
           <div className={results.length === 4 ? s.four : s.grid}>
-            {results.slice(0, visible).map((product) => (
-              <ProductCard key={product.id} product={product} />
+            {results.slice(0, visible).map((product, index) => (
+              <ProductCard key={product.id} product={product} eager={index < 2} />
             ))}
           </div>
           {visible < results.length && (
@@ -411,7 +453,7 @@ export default function Catalog({ savedOnly = false }: { savedOnly?: boolean }) 
           if (e.target === e.currentTarget) filters.current?.close();
         }}
       >
-        <form key={params.toString()} onSubmit={apply}>
+        <form key={[min, max, stock, featured].join("/")} onSubmit={apply}>
           <div className={s.heading}>
             <h2 id="catalog-filters">{so ? "Shaandhee" : "Filters"}</h2>
             <button type="button" aria-label={close} onClick={() => filters.current?.close()}>

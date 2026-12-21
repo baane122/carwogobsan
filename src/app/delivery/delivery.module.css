@@ -1,108 +1,29 @@
-.wrap {
-  max-width: 1080px;
-  margin: auto;
-  display: grid;
-  gap: 32px;
-  padding: 4.5rem 24px 7rem;
-  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-  align-items: center;
-  color: #171717;
-}
-.intro > span,
 .rate span,
 .pickup,
-.primary,
 .shortcuts,
-.fields,
-.whats {
+.fields {
   display: flex;
   align-items: center;
   gap: 9px;
 }
-.intro > span {
-  color: #ce0000;
-  font-size: 12px;
-  text-transform: uppercase;
-  font-weight: 750;
-  letter-spacing: 0.12em;
-}
-.intro h1 {
-  font-size: clamp(38px, 5vw, 62px);
-  line-height: 1.03;
-  letter-spacing: -0.055em;
-  font-weight: 750;
-  max-width: 11ch;
-  margin: 14px 0;
-}
-.intro p,
 .pickup p,
 .rate p {
-  color: #626262;
-  line-height: 1.55;
-  font-size: 15px;
-  max-width: 38ch;
-}
-.rider {
-  position: relative;
-  display: block;
-  max-width: 500px;
-  aspect-ratio: 16/9;
-  overflow: hidden;
-  border-radius: 22px;
-  margin-top: 24px;
-  background: #f3efea;
-  isolation: isolate;
-}
-.rider img {
-  object-fit: cover;
-  object-position: center top;
-  transition: transform 0.55s cubic-bezier(0.25, 0.6, 0.25, 1);
-}
-.rider span {
-  position: absolute;
-  left: 14px;
-  bottom: 14px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 650;
-  padding: 11px 16px;
-  border-radius: 99px;
-  background: white;
-  color: #181818;
-  box-shadow: 0 4px 20px #14121022;
-}
-.rider svg {
-  color: #df0000;
-}
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .rider:hover img {
-    transform: scale(1.045);
-  }
-}
-.box {
-  border: 1px solid #e6e6e6;
-  border-radius: 24px;
-  padding: 30px;
-  background: white;
-  box-shadow: 0 12px 60px #21191008;
-}
-.box h2 {
-  font-size: 22px;
-  font-weight: 710;
-  letter-spacing: -0.035em;
+  color: #625c57;
+  line-height: 1.45;
 }
 .shortcuts {
-  flex-wrap: wrap;
-  margin: 18px 0 22px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 0 14px;
   gap: 6px;
 }
 .shortcuts button {
   font-size: 13px;
+  flex: 1;
+  white-space: nowrap;
   font-weight: 600;
   border-radius: 99px;
-  padding: 9px 14px;
+  padding: 9px clamp(10px, 2.8vw, 14px);
   background: #f4f4f4;
   transition: background-color 0.18s;
 }
@@ -117,7 +38,7 @@
   align-items: end;
 }
 .field {
-  flex: 1 1 158px;
+  flex: 1 1 125px;
   min-width: 0;
   display: block;
   font-size: 13px;
@@ -171,9 +92,9 @@
   font-weight: 650;
 }
 .rate {
-  background: #f7f7f7;
-  padding: 16px;
-  margin-top: 16px;
+  background: #f6f6f3;
+  padding: 12px 14px;
+  margin-top: 12px;
   border-radius: 14px;
   font-size: 14px;
   animation: reveal 0.25s ease;
@@ -198,45 +119,18 @@
 }
 .rate strong {
   font-weight: 750;
+  color: #116243;
 }
 .rate p {
   margin-top: 8px;
   max-width: 100%;
   font-size: 13px;
 }
-.primary,
-.whats {
-  padding: 14px 12px;
-  border-radius: 14px;
-  color: white;
-  background: #e60000;
-  margin-top: 16px;
-  justify-content: center;
-  font-size: 15px;
-  font-weight: 680;
-  text-align: center;
-  transition:
-    background-color 0.2s,
-    transform 0.2s;
-}
-.primary:hover {
-  background: #c40000;
-}
-.primary:active,
-.whats:active {
-  transform: scale(0.98);
-}
-.whats {
-  color: #096341;
-  background: #e9f8f0;
-}
-.whats:hover {
-  background: #d4f2e1;
-}
 .pickup {
-  padding-top: 20px;
-  margin-top: 22px;
-  border-top: 1px solid #e5e5e5;
+  padding: 14px;
+  border-radius: 14px;
+  background: #f5f8f5;
+  animation: reveal 0.3s ease;
   align-items: flex-start;
   gap: 12px;
 }
@@ -251,51 +145,9 @@
 .pickup p {
   font-size: 14px;
 }
-@media (max-width: 760px) {
-  .wrap {
-    grid-template-columns: 1fr;
-    gap: 24px;
-    padding: 32px 18px 48px;
-  }
-  .box {
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
-  }
-  .intro h1 {
-    font-size: clamp(32px, 8.6vw, 40px);
-    max-width: 16ch;
-    margin: 10px 0;
-    text-wrap: balance;
-  }
-  .rider {
-    margin-top: 18px;
-    max-width: none;
-    aspect-ratio: 1.96;
-    border-radius: 17px;
-  }
-  .rider span {
-    bottom: 12px;
-    left: 12px;
-    font-size: 13px;
-    padding: 10px 14px;
-  }
-  .intro p {
-    font-size: 14px;
-  }
+@media (max-width: 370px) {
   .shortcuts button {
-    padding: 10px 12px;
-  }
-  .box h2 {
-    font-size: 19px;
-  }
-  .shortcuts {
-    margin: 12px 0 20px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rate {
-    animation: none;
+    padding: 10px 5px;
+    font-size: 12px;
   }
 }

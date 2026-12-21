@@ -3,7 +3,9 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Carwo Gobsan",
     short_name: "Carwo Gobsan",
-    description: "Kitchenware and tableware from Hargeisa",
+    description: "Shop kitchenware and tableware for store pickup in Hargeisa or delivery across Somaliland.",
+    categories: ["shopping", "lifestyle"],
+    lang: "en",
     id: "/",
     start_url: "/",
     display: "standalone",
@@ -17,8 +19,8 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       { name: "Shop", url: "/products" },
-      { name: "Delivery", url: "/delivery" },
-      { name: "Cart", url: "/cart" },
+      { name: "Cart", url: "/cart", description: "Review items and choose delivery or pickup" },
+      { name: "Track order", url: "/track", description: "View orders saved on this device" },
     ],
   };
 }

@@ -1,15 +1,27 @@
 "use client";
-import { useState, useRef, useCallback, useContext, createContext, useEffect, type ReactNode } from "react";
+import {
+  useState,
+  useRef,
+  useMemo,
+  useCallback,
+  useContext,
+  createContext,
+  useEffect,
+  type ReactNode,
+} from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { useCartStore } from "./store";
 import { useLanguage } from "@/components/language-context";
 import type { Product, categories } from "./data";
+import { orderedCategories } from "./highlights";
 
 type Catalog = { products: Product[]; categories: typeof categories };
 type Shop = Catalog & {
   busy: boolean;
+  source: "supabase" | "catalog";
+  refresh: () => Promise<void>;
   saved: string[];
   settings: Record<string, string>;
   toggleSaved: (id: string) => void;
@@ -21,30 +33,74 @@ export function useShop() {
   if (!value) throw Error("Store unavailable");
   return value;
 }
-const priority = [
-  "cookware",
-  "geeg",
-  "koobab-shaah",
-  "set",
-  "small-appliances",
-  "qurarad",
-  "bileedh",
-  "caag",
-  "kulayliso",
-  "macaan",
-  "koobab-sharaab",
-  "gees",
-  "shabag-khudrad",
-];
-export function ShopProvider({ children, initial }: { children: ReactNode; initial: Catalog }) {
-  const admin = usePathname().startsWith("/admin");
-  const [catalog, setCatalog] = useState(initial);
+type Stock = Catalog & { source: Shop["source"] };
+async function read(url: string) {
+  const ctrl = new AbortController();
+  const timeout = setTimeout(() => ctrl.abort(), 14000);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
+    if (!res.ok) throw Error("Shop request failed");
+    return await res.json();
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+export function ShopProvider({ children }: { children: ReactNode }) {
+  const path = usePathname();
+  const admin = path.startsWith("/admin") || path === "/rider";
+  const browsing = path === "/" || path === "/cart" || path === "/saved" || path.startsWith("/products");
+  const [catalog, setCatalog] = useState<Stock>({ products: [], categories: [], source: "catalog" });
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(true);
   const [saved, setSaved] = useState<string[]>([]);
   const [toast, setToast] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const so = useLanguage().language === "so";
+  const stockRequest = useRef<Promise<void>>();
+  const settingsRequest = useRef<Promise<void>>();
+  const lastStock = useRef(0),
+    lastSettings = useRef(0);
+
+  // Keep one request in flight across client-side route changes. Checkout still
+  // validates every price and stock level on the server at submission.
+  const load = useCallback(
+    async (force: boolean) => {
+      const now = Date.now();
+      if (browsing && !stockRequest.current && (force || now - lastStock.current > 30000)) {
+        if (!lastStock.current) setBusy(true);
+        stockRequest.current = read("/api/products")
+          .then((data) => {
+            if (!Array.isArray(data.products) || !Array.isArray(data.categories))
+              throw Error("Incomplete catalog");
+            const source = data.source === "supabase" ? "supabase" : "catalog";
+            setCatalog({ products: data.products, categories: orderedCategories(data.categories), source });
+            if (source === "supabase") lastStock.current = Date.now();
+          })
+          .catch(() => {
+            lastStock.current = 0;
+            setCatalog((previous) => ({ ...previous, source: "catalog" }));
+          })
+          .finally(() => {
+            setBusy(false);
+            stockRequest.current = undefined;
+          });
+      }
+      if (!settingsRequest.current && (force || now - lastSettings.current > 60000)) {
+        settingsRequest.current = read("/api/settings")
+          .then((data) => {
+            setSettings(data.settings || {});
+            lastSettings.current = Date.now();
+          })
+          .catch(() => {})
+          .finally(() => {
+            settingsRequest.current = undefined;
+          });
+      }
+      await Promise.all([stockRequest.current, settingsRequest.current]);
+    },
+    [browsing],
+  );
+  const refresh = useCallback(() => load(true), [load]);
   useEffect(() => {
     if (admin) return;
     void useCartStore.persist.rehydrate();
@@ -52,39 +108,22 @@ export function ShopProvider({ children, initial }: { children: ReactNode; initi
       const data = JSON.parse(localStorage.getItem("cg-saved") || "[]");
       if (Array.isArray(data)) setSaved(data.filter((id) => typeof id === "string"));
     } catch {}
-    const ctrl = new AbortController();
-    function read(url: string) {
-      return fetch(url, { signal: ctrl.signal, cache: "no-store" }).then((res) => {
-        if (!res.ok) throw Error();
-        return res.json();
-      });
-    }
-    function load() {
-      read("/api/products")
-        .then((data) => {
-          if (Array.isArray(data.products) && Array.isArray(data.categories))
-            setCatalog({ products: data.products, categories: data.categories });
-        })
-        .catch(() => {})
-        .finally(() => {
-          if (!ctrl.signal.aborted) setBusy(false);
-        });
-      read("/api/settings")
-        .then((data) => setSettings(data.settings || {}))
-        .catch(() => {});
-    }
-    load();
-    window.addEventListener("online", load);
-    window.addEventListener("focus", load);
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production")
       navigator.serviceWorker.register("/sw.js").catch(() => {});
-    return () => {
-      ctrl.abort();
-      clearTimeout(timer.current);
-      window.removeEventListener("online", load);
-      window.removeEventListener("focus", load);
-    };
+    return () => clearTimeout(timer.current);
   }, [admin]);
+
+  useEffect(() => {
+    if (admin) return;
+    const sync = () => void load(false);
+    sync();
+    window.addEventListener("online", refresh);
+    window.addEventListener("focus", sync);
+    return () => {
+      window.removeEventListener("online", refresh);
+      window.removeEventListener("focus", sync);
+    };
+  }, [admin, path, load, refresh]);
   const toggleSaved = useCallback((id: string) => {
     setSaved((ids) => {
       const next = ids.includes(id) ? ids.filter((i) => i !== id) : [id, ...ids];
@@ -116,13 +155,14 @@ export function ShopProvider({ children, initial }: { children: ReactNode; initi
     },
     [so],
   );
-  const ordered = [...catalog.categories].sort(
-    (a, b) => (priority.indexOf(a.slug) + 1 || 100) - (priority.indexOf(b.slug) + 1 || 100),
+  const value = useMemo(
+    () => ({ ...catalog, busy, saved, settings, toggleSaved, add, refresh }),
+    [catalog, busy, saved, settings, toggleSaved, add, refresh],
   );
   return (
-    <context.Provider value={{ ...catalog, categories: ordered, busy, saved, settings, toggleSaved, add }}>
+    <context.Provider value={value}>
       {children}
-      {toast && !admin && (
+      {toast && !admin && path !== "/cart" && (
         <div className="cg-toast" role="status">
           <Check size={17} />
           <span>

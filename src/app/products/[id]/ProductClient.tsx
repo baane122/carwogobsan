@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import {
@@ -12,7 +13,6 @@ import {
   Plus,
   Share2,
   ShoppingBag,
-  Truck,
   X,
 } from "lucide-react";
 import { useLanguage } from "@/components/language-context";
@@ -20,6 +20,7 @@ import { ProductCard } from "@/components/product-card";
 import { displayName, price, ProductPhoto, SaveButton } from "@/components/catalog/product";
 import type { Product } from "@/lib/data";
 import { useShop } from "@/lib/shop";
+import { draftUrl } from "@/lib/whatsapp";
 import { useCartStore } from "@/lib/store";
 import grid from "@/components/catalog/catalog.module.css";
 import s from "./detail.module.css";
@@ -27,12 +28,13 @@ import s from "./detail.module.css";
 export default function ProductClient({ id, initial }: { id: string; initial: Product | null }) {
   const { language } = useLanguage();
   const so = language === "so";
-  const { products, busy, categories, add, settings } = useShop();
+  const { products, busy, categories, add, settings, source } = useShop();
   const [selected, setSelected] = useState(1);
   const [shareStatus, setShareStatus] = useState("");
   const zoom = useRef<HTMLDialogElement>(null);
   const inCart = useCartStore((state) => state.items.find((item) => item.id === id)?.quantity || 0);
-  const product = busy ? initial : products.find((p) => p.id === id && p.active);
+  const product =
+    ((busy || source === "catalog") && initial) || products.find((p) => p.id === id && p.active);
   const shop = so ? "Dukaanka" : "Shop";
   if (!product) {
     return (
@@ -67,31 +69,15 @@ export default function ProductClient({ id, initial }: { id: string; initial: Pr
   const available = Math.max(0, Math.min(99, product.stock) - inCart);
   const quantity = Math.max(1, Math.min(selected, available));
   const link = "https://carwogobsan.com/products/" + encodeURIComponent(id);
-  const number = settings?.whatsapp?.replace(/\D/g, "") || "252633800999";
   const unitPrice = price(product.price);
   const lineTotal = price(quantity * product.price);
-  function whatsapp(quote: boolean) {
-    const heading = quote
-      ? so
-        ? "Fadlan ii soo dir qiime-soo-jeedin."
-        : "I'd like a quote for this item."
-      : so
-        ? "Waxaan doonayaa inaan dalbado alaabtan."
-        : "I'd like to order this item.";
-    const lines = [
-      "Salaan Carwo Gobsan!",
-      heading,
-      "",
-      `*${name}*`,
-      `${quantity} × ${unitPrice} = ${lineTotal}`,
+  const whatsapp = (quote: boolean) =>
+    draftUrl(settings, {
+      so,
+      quote,
       link,
-      "",
-      so
-        ? "Fadlan ii xaqiiji helitaanka, qiimaha iyo kharashka keenista."
-        : "Please confirm availability, price and delivery cost.",
-    ];
-    return `https://wa.me/${number}?text=${encodeURIComponent(lines.join("\n"))}`;
-  }
+      items: [{ name, quantity, price: product.price }],
+    });
 
   async function share() {
     try {
@@ -143,7 +129,7 @@ export default function ProductClient({ id, initial }: { id: string; initial: Pr
           <h1>{name}</h1>
           <div className={s.info}>
             <strong>{unitPrice}</strong>
-            <span>
+            <span data-empty={!product.stock}>
               {!product.stock
                 ? so
                   ? "Wuu dhammaaday"
@@ -212,9 +198,12 @@ export default function ProductClient({ id, initial }: { id: string; initial: Pr
             </a>
           </div>
 
-          <Link className={s.delivery} href="/delivery">
-            <Truck size={22} strokeWidth={1.7} />
-            <span>{so ? "Hubi kharashka keenista" : "Check delivery prices"}</span>
+          <Link className={s.delivery} href="/cart#delivery">
+            <Image alt="" src="/images/shop/rider.webp" width={72} height={54} loading="lazy" />
+            <span>
+              <b>{so ? "Gaadhsiin ama ka qaado dukaanka" : "Delivery or store pickup"}</b>
+              <small>{so ? "Hubi kharashka keenista" : "Check delivery prices"}</small>
+            </span>
             <ChevronRight size={18} />
           </Link>
           {description && (

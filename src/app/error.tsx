@@ -1,73 +1,38 @@
 "use client";
-
-import { useEffect } from "react";
-import { AlertTriangle, RefreshCw, Home } from "lucide-react";
+import { RefreshCw, Home, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { useLanguage } from "@/components/language-context";
+import s from "./info.module.css";
 
-export default function Error({
+export default function ErrorPage({
   error,
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  const { t } = useLanguage();
-
-  useEffect(() => {
-    console.error("Error:", error);
-  }, [error]);
-
+  const so = useLanguage().language === "so";
   return (
-    <div className="min-h-screen bg-[#F9F9F9] flex items-center justify-center p-4 pt-20">
-      <div className="max-w-md w-full text-center animate-fadeIn">
-        {/* Error Icon */}
-        <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-[#E60000]/10">
-          <AlertTriangle className="h-10 w-10 text-[#E60000]" />
-        </div>
-
-        {/* Error Title */}
-        <h1 className="text-2xl font-bold text-[#111111] mb-2 font-[family-name:var(--font-montserrat)]">
-          {t.errorTitle}
-        </h1>
-
-        {/* Error Description */}
-        <p className="text-[#666666] mb-6">
-          {t.errorDescription}
-        </p>
-
-        {/* Error Code (if available) */}
+    <section className={"cg-width " + s.recovery} aria-live="polite">
+      <div>
+        <WifiOff size={35} strokeWidth={1.65} color="#d20d0d" aria-hidden />
+        <h1>{so ? "Boggan ma furmin." : "We couldn’t load this page."}</h1>
+        <p>{so ? "Hubi internetka oo isku day mar kale." : "Check your connection and try again."}</p>
         {error.digest && (
-          <p className="text-xs text-[#999999] mb-6">
-            {t.errorCode}: {error.digest}
-          </p>
+          <small>
+            {so ? "Tixraac" : "Reference"} · {error.digest}
+          </small>
         )}
-
-        {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <button
-            onClick={reset}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#E60000] px-6 py-3 text-sm font-semibold text-white transition-all hover:bg-[#B30000] active:scale-[0.98]"
-          >
-            <RefreshCw className="h-4 w-4" />
-            {t.tryAgain}
+        <nav>
+          <button onClick={reset}>
+            <RefreshCw size={17} /> {so ? "Isku day mar kale" : "Try again"}
           </button>
-          <Link
-            href="/"
-            className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-[#111111] bg-transparent px-6 py-3 text-sm font-semibold text-[#111111] transition-all hover:bg-[#111111] hover:text-white"
-          >
-            <Home className="h-4 w-4" />
-            {t.goHome}
+          <Link href="/">
+            <Home size={17} />
+            {so ? "Hoyga" : "Go home"}
           </Link>
-        </div>
-
-        {/* Brand Logo */}
-        <div className="mt-8 pt-6 border-t border-[#E5E5E5]">
-          <p className="text-xs text-[#999999]">
-            CARWO GOBSAN
-          </p>
-        </div>
+        </nav>
       </div>
-    </div>
+    </section>
   );
 }

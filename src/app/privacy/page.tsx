@@ -66,7 +66,7 @@ export default function PrivacyPage() {
   return (
     <div className={"cg-width " + s.page}>
       <article className={s.document}>
-        <header>
+        <header id="contents">
           <p className={s.kicker}>Carwo Gobsan</p>
           <h1>
             {so ? (
@@ -79,6 +79,14 @@ export default function PrivacyPage() {
               </>
             )}
           </h1>
+          <nav aria-label={so ? "Qaybaha" : "On this page"} className={s.jump}>
+            {sections.map(([title], i) => (
+              <a key={i} href={"#section-" + (i + 1)}>
+                <span>{String(i + 1).padStart(2, "0")}</span>
+                {title}
+              </a>
+            ))}
+          </nav>
           <Link href="/track" className={s.lineLink}>
             {so ? "La soco dalabka" : "Manage tracking links"}
             <ArrowRight size={17} />
@@ -89,9 +97,12 @@ export default function PrivacyPage() {
           </Link>
         </header>
         <div>
-          {sections.map(([title, copy]) => (
-            <section key={title}>
-              <h2>{title}</h2>
+          {sections.map(([title, copy], i) => (
+            <section id={"section-" + (i + 1)} key={i}>
+              <h2>
+                <span>{String(i + 1).padStart(2, "0")}</span>
+                {title}
+              </h2>
               <p>{copy}</p>
             </section>
           ))}
@@ -108,6 +119,9 @@ export default function PrivacyPage() {
           >
             {so ? "Nagala hadal xogtaada" : "Contact us about your data"}
             <ArrowRight size={18} />
+          </a>
+          <a className={s.backTop} href="#contents">
+            {so ? "Ku laabo qaybaha" : "Back to contents"} ↑
           </a>
         </div>
       </article>

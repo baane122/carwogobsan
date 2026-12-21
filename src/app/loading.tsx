@@ -1,11 +1,22 @@
-import { Loader2 } from "lucide-react";
+import Image from "next/image";
 
 export default function Loading() {
   return (
-    <div className="min-h-screen bg-[#F9F9F9] flex items-center justify-center">
-      <div className="flex flex-col items-center gap-4">
-        <Loader2 className="h-10 w-10 animate-spin text-[#E60000]" />
-        <p className="text-sm text-[#666666]">Loading...</p>
+    <div className="grid min-h-[44dvh] place-items-center" role="status">
+      <div className="relative grid size-20 place-items-center rounded-full bg-[#faf7f3]">
+        <Image
+          src="/images/shop/logo.webp"
+          width={56}
+          height={56}
+          alt="Carwo Gobsan"
+          unoptimized
+          loading="eager"
+        />
+        <span
+          aria-hidden
+          className="absolute inset-0 rounded-full border-2 border-[#f4e9e3] border-t-[#d20d0d] motion-safe:animate-spin"
+        />
+        <span className="sr-only">Loading · Waa la furayaa</span>
       </div>
     </div>
   );

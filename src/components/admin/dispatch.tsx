@@ -184,6 +184,9 @@ export function Dispatch({ order }: { order: Order }) {
                     : "Waiting for rider location"}
                 </small>
               )}
+              {tracking.active && tracking.driver && tracking.driver.accuracy !== null && (
+                <small>Location accuracy ±{Math.ceil(tracking.driver.accuracy)} m</small>
+              )}
               <p>
                 Only share the rider link with the assigned driver. The driver
                 must enable location sharing.
@@ -252,6 +255,14 @@ export function Dispatch({ order }: { order: Order }) {
                       ? "Due now"
                       : tracking.eta_minutes + " min"}
                 </span>
+              </div>
+              <div className="a-wrap" role="group" aria-label="Suggested arrival times">
+                {[15,30,45].map(minutes=>(
+                  <button key={minutes} type="button" className="a-btn"
+                    aria-pressed={String(minutes)===eta} onClick={()=>setEta(String(minutes))}>
+                    {minutes} min
+                  </button>
+                ))}
               </div>
               <div className="a-wrap">
                 <input

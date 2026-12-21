@@ -13,7 +13,7 @@ export function usd(value: number) {
 export function useDestination() {
   const [zones, setZones] = useState<DeliveryZone[]>([]);
   const [zoneId, setZoneId] = useState("");
-  const [cityChoice, setCityChoice] = useState("");
+  const [cityChoice, setCityChoice] = useState("Hargeisa");
   const [custom, setCustom] = useState("");
   const [state, setState] = useState<"busy" | "live" | "offline">("busy");
 
@@ -54,7 +54,7 @@ export function useDestination() {
   }, [load]);
 
   const zone = zones.find((z) => z.id === zoneId);
-  const city = zone?.city ?? cityChoice;
+  const city = zone?.city ?? (zones.some((z) => z.city === cityChoice) ? cityChoice : "");
   const districts = zones.filter((z) => z.city === city);
   const cities = Array.from(new Set(zones.map((z) => z.city))).sort((a, b) => {
     if (a === "Hargeisa" || b === "Other town") return -1;
@@ -95,7 +95,7 @@ export function ZonePicker({ destination }: { destination: ReturnType<typeof use
       </p>
     );
   return (
-    <div className={s.selector}>
+    <div>
       {state === "offline" && (
         <p className={s.notice} role="alert">
           {so
@@ -106,6 +106,22 @@ export function ZonePicker({ destination }: { destination: ReturnType<typeof use
           </button>
         </p>
       )}
+      <div className={s.shortcuts}>
+        {["Hargeisa", "Berbera", "Burao", "Borama"]
+          .filter((c) => cities.includes(c))
+          .map((c) => (
+            <button
+              type="button"
+              key={c}
+              onClick={() => {
+                if (city !== c) selectCity(c);
+              }}
+              aria-pressed={city === c}
+            >
+              {placeName(c, so)}
+            </button>
+          ))}
+      </div>
       <div className={s.fields}>
         <label className={s.field}>
           {so ? "Magaalada" : "City or town"}
@@ -180,7 +196,7 @@ export function ZonePicker({ destination }: { destination: ReturnType<typeof use
               <p>
                 {so
                   ? "Soo dir codsigaaga. Waan ku soo wacaynaa si aan u xaqiijinno gaadhsiinta iyo qiimaha ka hor intaadan bixin."
-                  : "Send a request from your cart. We’ll call to confirm the route and fee before you pay."}
+                  : "We’ll confirm your delivery fee before you pay."}
               </p>
             )}
             {zone.eta && <p>{zone.eta}</p>}
@@ -198,14 +214,17 @@ export function ZonePicker({ destination }: { destination: ReturnType<typeof use
   );
 }
 
-export function PickupNote() {
+export function PickupNote({ address }: { address?: string }) {
   const so = useLanguage().language === "so";
   return (
     <div className={s.pickup}>
       <CheckCircle2 size={20} />
       <div>
-        <strong>{so ? "Dukaanka ka qaado bilaash" : "Free store pickup"}</strong>
-        <p>Suuqa Hadhwanaag Mall, {so ? "Hargeysa" : "Hargeisa"}</p>
+        <strong>{so ? "Dukaanka ka qaado bilaash" : "Pick up at no charge"}</strong>
+        <p>
+          {address?.replace("Hargeisa", so ? "Hargeysa" : "Hargeisa") ||
+            "Suuqa Hadhwanaag Mall, " + (so ? "Hargeysa" : "Hargeisa")}
+        </p>
         <p>
           {so
             ? "Sug xaqiijinta dukaanka. Keen tixraaca dalabka markaad imanayso."

@@ -2,15 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Clock3,
-  Mail,
-  MapPin,
-  Phone,
-  Store,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, Clock3, Mail, MapPin, Phone, Store } from "lucide-react";
 import { useLanguage } from "@/components/language-context";
 import { WhatsAppIcon } from "@/components/storefront";
 import { whatsappLink } from "@/lib/delivery";
@@ -33,7 +25,7 @@ export default function ContactPage() {
     <div className={"cg-width " + s.page}>
       <div className={s.contact}>
         <section>
-          <p className={s.kicker}>Carwo Gobsan</p>
+          <p className={s.kicker}>{so ? "Carwo Gobsan · Hargeysa" : "Carwo Gobsan · Hargeisa"}</p>
           <h1>
             {so ? (
               <>
@@ -50,45 +42,38 @@ export default function ContactPage() {
               ? "Ma doonaysaa inaad ogaato cabbirka digsi, waxa ku jira xidhmo ama halka dalabkaagu marayo? Fariin noo soo dir."
               : "Checking a pot size, what’s in a set or where your delivery is? Send us a message."}
           </p>
-          <a
-            className={s.primary}
-            href={whatsapp}
-            target="_blank"
-            rel="noreferrer"
-          >
+          <a className={s.primary + " " + s.chat} href={whatsapp} target="_blank" rel="noreferrer">
             <WhatsAppIcon size={20} />
             {so ? "WhatsApp nagala hadal" : "Chat on WhatsApp"}
           </a>
-          <a
-            className={s.lineLink}
-            href={"tel:" + phone.replace(/[^+0-9]/g, "")}
-          >
-            <Phone size={18} />
-            {phone === "+252633800999" ? "+252 63 3800999" : phone}
-            <ArrowUpRight size={17} />
-          </a>
-          <a className={s.lineLink} href="mailto:info@carwogobsan.com">
-            <Mail size={18} />
-            info@carwogobsan.com
-            <ArrowUpRight size={17} />
-          </a>
-          <a
-            className={s.lineLink}
-            href="https://www.facebook.com/gobsan01"
-            target="_blank"
-            rel="noreferrer"
-          >
-            <Store size={18} />
-            Facebook · @gobsan01
-            <ArrowUpRight size={17} />
-          </a>
+          <div className={s.contacts}>
+            <a className={s.lineLink} href={"tel:" + phone.replace(/[^+0-9]/g, "")}>
+              <Phone size={18} />
+              {phone === "+252633800999" ? "+252 63 3800999" : phone}
+              <ArrowUpRight size={17} />
+            </a>
+            <a className={s.lineLink} href="mailto:info@carwogobsan.com">
+              <Mail size={18} />
+              info@carwogobsan.com
+              <ArrowUpRight size={17} />
+            </a>
+            <a
+              className={s.lineLink}
+              href="https://www.facebook.com/gobsan01"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Store size={18} />
+              Facebook · @gobsan01
+              <ArrowUpRight size={17} />
+            </a>
+          </div>
         </section>
         <section className={s.visit}>
           <div className={s.contactPic}>
             <Image
               fill
-              priority
-              sizes="(max-width: 760px) 100vw, 580px"
+              unoptimized
               src="/images/shop/collection.webp"
               alt={so ? "Digsiyo cascas" : "Red cookware on a kitchen counter"}
             />
@@ -107,10 +92,7 @@ export default function ContactPage() {
             </p>
             <a
               className={s.lineLink}
-              href={
-                "https://www.google.com/maps/search/?api=1&query=" +
-                encodeURIComponent(address)
-              }
+              href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(address)}
               target="_blank"
               rel="noreferrer"
             >
@@ -121,10 +103,10 @@ export default function ContactPage() {
         </section>
       </div>
       <Link href="/track" className={s.track}>
+        <Image unoptimized width={72} height={50} src="/images/shop/rider.webp" alt="" />
         {so ? "Dalab hore ma leedahay?" : "Already placed an order?"}
         <strong>
-          {so ? "La soco dalabka" : "Track your delivery"}{" "}
-          <ArrowRight size={17} />
+          {so ? "La soco dalabka" : "Track your delivery"} <ArrowRight size={17} />
         </strong>
       </Link>
     </div>

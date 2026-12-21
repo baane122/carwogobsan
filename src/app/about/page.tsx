@@ -9,14 +9,12 @@ import s from "../info.module.css";
 
 export default function AboutPage() {
   const so = useLanguage().language === "so";
-  const { settings } = useShop();
+  const { settings, categories } = useShop();
   return (
     <div className={"cg-width " + s.page}>
       <section className={s.feature}>
         <div className={s.intro}>
-          <p className={s.kicker}>
-            {so ? "Nagu saabsan" : "About Carwo Gobsan"}
-          </p>
+          <p className={s.kicker}>{so ? "Carwo Gobsan · Hargeysa" : "Carwo Gobsan · Hargeisa"}</p>
           <h1>
             {so ? (
               <>
@@ -40,29 +38,21 @@ export default function AboutPage() {
         </div>
         <div className={s.art}>
           <Image
+            unoptimized
             priority
             fill
-            sizes="(max-width: 760px) 100vw, 620px"
             src="/images/shop/tea.webp"
-            alt={
-              so
-                ? "Tarmuusyo iyo koobab shaah"
-                : "Tea flasks, cups and dates on a serving tray"
-            }
+            alt={so ? "Tarmuusyo iyo koobab shaah" : "Tea flasks, cups and dates on a serving tray"}
           />
         </div>
       </section>
       <section className={s.split}>
         <div className={s.deliveryPic}>
           <Image
+            unoptimized
             fill
-            sizes="(max-width: 760px) 100vw, 550px"
             src="/images/shop/rider.webp"
-            alt={
-              so
-                ? "Sawir muujinaya qof dalab geynaya"
-                : "Illustration of a Carwo Gobsan delivery rider"
-            }
+            alt={so ? "Sawir muujinaya qof dalab geynaya" : "Illustration of a Carwo Gobsan delivery rider"}
           />
         </div>
         <div>
@@ -82,20 +72,34 @@ export default function AboutPage() {
               ? "Hargeysa gudaheeda si bilaash ah ayaannu kuugu keenaynaa. Haddii aad joogto magaalo kale oo Somaliland ah, dooro magaalada si aad u aragto kharashka ama u codsato qiime."
               : "Delivery is free within Hargeisa. Elsewhere in Somaliland, select your town to check the fee or ask for a quote."}
           </p>
-          <Link className={s.lineLink} href="/delivery">
+          <Link className={s.lineLink} href="/cart#delivery">
             {so ? "Hubi kharashka keenista" : "Check delivery prices"}
             <ArrowRight size={18} />
           </Link>
           <Link className={s.lineLink} href="/contact">
             <MapPin size={18} />
-            {settings.address ||
-              (so
-                ? "Suuqa Hadhwanaag Mall, Hargeysa"
-                : "Suuqa Hadhwanaag Mall, Hargeisa")}
+            {settings.address || (so ? "Suuqa Hadhwanaag Mall, Hargeysa" : "Suuqa Hadhwanaag Mall, Hargeisa")}
             <ArrowRight size={18} />
           </Link>
         </div>
       </section>
+      {categories.length > 0 && (
+        <section className={s.favorites}>
+          <h2>{so ? "Eeg qaybaha" : "Browse the collections"}</h2>
+          <div>
+            {categories
+              .filter((c) => c.image)
+              .slice(0, 4)
+              .map((c) => (
+                <Link key={c.id} href={"/products?category=" + encodeURIComponent(c.slug)}>
+                  <Image unoptimized alt="" width={72} height={72} src={c.image} />
+                  <span>{so ? c.name_so : c.name_en}</span>
+                  <ArrowRight size={16} />
+                </Link>
+              ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

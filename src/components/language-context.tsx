@@ -1,10 +1,9 @@
 "use client";
 import { createContext, useState, useEffect, useContext, useCallback, type ReactNode } from "react";
-import { translations, type Language, type Translations } from "@/lib/i18n";
+type Language = "en" | "so";
 const LanguageContext = createContext<{
   language: Language;
   setLanguage: (lang: Language) => void;
-  t: Translations;
 } | null>(null);
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, update] = useState<Language>("en");
@@ -20,11 +19,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       if (localStorage.getItem("cg-lang") === "so") setLanguage("so");
     } catch {}
   }, [setLanguage]);
-  return (
-    <LanguageContext.Provider value={{ language, setLanguage, t: translations[language] as Translations }}>
-      {children}
-    </LanguageContext.Provider>
-  );
+  return <LanguageContext.Provider value={{ language, setLanguage }}>{children}</LanguageContext.Provider>;
 }
 export function useLanguage() {
   const ctx = useContext(LanguageContext);

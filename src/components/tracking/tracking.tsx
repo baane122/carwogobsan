@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -19,9 +20,12 @@ import { useLanguage } from "@/components/language-context";
 import { useShop } from "@/lib/shop";
 import { whatsappLink } from "@/lib/delivery";
 import { denied, finished, request, type Trip } from "./api";
-import RiderControls from "./rider-controls";
 import s from "./tracking.module.css";
 
+const RiderControls = dynamic(() => import("./rider-controls"), {
+  ssr: false,
+  loading: () => <div className={s.loading} aria-busy />,
+});
 const MapView = dynamic(() => import("./map"), {
   ssr: false,
   loading: () => <div className={s.map} aria-busy />,
@@ -128,11 +132,21 @@ function Landing({ so, rider }: { so: boolean; rider: boolean }) {
     } catch {}
   }
   return (
-    <div className={s.split}>
+    <div className={s.split + " " + s.landing}>
       <Hero so={so} />
       <div className={s.column}>
+        <div className={s.kicker}>
+          <MapPin size={15} />
+          Carwo Gobsan · {so ? "Hargeysa" : "Hargeisa"}
+        </div>
         <h1>
-          {rider ? (so ? "Bogga darawalka" : "Rider dispatch") : so ? "La soco dalabkaaga" : "Track your order"}
+          {rider
+            ? so
+              ? "Bogga darawalka"
+              : "Rider dispatch"
+            : so
+              ? "La soco dalabkaaga"
+              : "Track your order"}
         </h1>
         <p>
           {rider
@@ -152,7 +166,10 @@ function Landing({ so, rider }: { so: boolean; rider: boolean }) {
                   {ref(row.id)}{" "}
                   <span>
                     {Number.isFinite(Date.parse(row.created_at)) &&
-                      new Date(row.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                      new Date(row.created_at).toLocaleDateString("en-GB", {
+                        day: "numeric",
+                        month: "short",
+                      })}
                   </span>
                   <ChevronRight size={17} />
                 </a>
@@ -176,6 +193,10 @@ function Landing({ so, rider }: { so: boolean; rider: boolean }) {
                   ? "Sug inta dukaanku xaqiijinayo. Tus shaqaalaha lambarka dalabkaaga markaad timaaddo."
                   : "Wait for the shop to confirm pickup, then show your order reference when you arrive."}
               </p>
+              <Link className={s.options} href="/cart#delivery">
+                {so ? "Keenis ama soo qaadasho" : "Delivery & pickup options"}
+                <ArrowRight size={16} />
+              </Link>
             </div>
           </div>
         )}
@@ -193,7 +214,7 @@ function Order({ token, rider, so }: { token: string; rider: boolean; so: boolea
   const [loading, setLoading] = useState(false);
   const [now, setNow] = useState(Date.now);
   const inflight = useRef<AbortController>();
-  const closedOrder = trip && finished(trip);
+  const closedOrder = !!trip && finished(trip);
   const expired = !!trip && Date.parse(trip.expires_at) <= now;
   const update = useCallback(
     (data: Trip) => {
@@ -234,7 +255,9 @@ function Order({ token, rider, so }: { token: string; rider: boolean; so: boolea
     if (closed || expired || stopped || closedOrder) return;
     void refresh();
     const poll = setInterval(refresh, 15000);
-    const tick = setInterval(() => setNow(Date.now()), 5000);
+    const tick = setInterval(() => {
+      if (!document.hidden) setNow(Date.now());
+    }, 5000);
     window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
@@ -308,7 +331,7 @@ function Order({ token, rider, so }: { token: string; rider: boolean; so: boolea
           <span>
             {rider ? (so ? "Darawal" : "Rider") : so ? "Dalab" : "Order"} {ref(trip.order_id)}
           </span>
-          <h1>{headline}</h1>
+          <h1 aria-live="polite">{headline}</h1>
         </div>
         {!closedOrder && (
           <button disabled={loading} aria-label={so ? "Cusboonaysii" : "Refresh tracking"} onClick={refresh}>
@@ -390,7 +413,9 @@ function Order({ token, rider, so }: { token: string; rider: boolean; so: boolea
                   aria-current={i === index ? "step" : undefined}
                   className={i <= index ? s.done : undefined}
                 >
-                  <span>{(i < index || (i === 4 && index === 4)) && <Check size={13} strokeWidth={3} />}</span>
+                  <span>
+                    {(i < index || (i === 4 && index === 4)) && <Check size={13} strokeWidth={3} />}
+                  </span>
                   {label}
                 </li>
               ))}

@@ -3,32 +3,41 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  color: #171717;
+  color: #191816;
   isolation: isolate;
 }
-
 .link {
   display: flex;
   flex: 1;
   flex-direction: column;
-  border-radius: 16px;
+  border-radius: 18px;
   color: inherit;
 }
-
 .frame {
   width: 100%;
   aspect-ratio: 1;
-  border-radius: clamp(13px, 2vw, 18px);
+  border-radius: clamp(16px, 2vw, 23px);
   position: relative;
   overflow: hidden;
-  background: #f4f3f0;
+  background: #f6f4f2;
+  isolation: isolate;
 }
-
 .photo {
-  object-fit: cover;
+  object-fit: contain;
   transition: transform 0.5s cubic-bezier(0.22, 0.72, 0.26, 0.98);
 }
-
+.frame .photo {
+  mix-blend-mode: multiply;
+}
+.frame:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px #40291605;
+  background: linear-gradient(135deg, #fff3 0%, transparent 40%, #caa78909 100%);
+  pointer-events: none;
+}
 .missing {
   display: flex;
   position: absolute;
@@ -42,7 +51,6 @@
   text-align: center;
   color: #65605a;
 }
-
 .stock {
   position: absolute;
   z-index: 1;
@@ -50,38 +58,36 @@
   left: 9px;
   max-width: calc(100% - 18px);
   font-size: 12px;
-  background: rgba(15, 15, 15, 0.85);
+  background: #22201def;
   color: white;
   font-weight: 600;
   padding: 5px 10px;
-  border-radius: 8px;
+  border-radius: 20px;
 }
-
 .card .name {
-  margin: 11px 1px 0;
+  margin: 11px 1px 5px;
   font-family: inherit;
-  color: #171717;
+  color: #24211e;
   font-size: clamp(0.875rem, 1.4vw, 1rem);
-  font-weight: 570;
+  font-weight: 620;
   line-height: 1.3;
-  letter-spacing: -0.018em;
+  letter-spacing: -0.02em;
   overflow: hidden;
   overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-
 .price {
   margin-top: auto;
-  padding: 0 41px 0 1px;
-  font-size: clamp(1rem, 1.55vw, 1.17rem);
-  font-weight: 760;
-  letter-spacing: -0.03em;
-  line-height: 38px;
+  padding: 0 48px 0 1px;
+  font-size: clamp(1.07rem, 1.6vw, 1.24rem);
+  font-weight: 800;
+  letter-spacing: -0.043em;
+  line-height: 36px;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-
 .add,
 .heart {
   width: 44px;
@@ -92,51 +98,66 @@
   border-radius: 50%;
   transition: transform 0.18s ease;
 }
-
 .heart {
   top: 3px;
   right: 3px;
-  color: #1b1b1b;
+  color: #2e2926;
   isolation: isolate;
 }
-
 .heart::before {
   content: "";
   position: absolute;
-  width: 33px;
-  height: 33px;
+  width: 34px;
+  height: 34px;
   border-radius: inherit;
-  background: rgb(255 255 255 / 0.95);
-  box-shadow: 0 1px 5px rgb(0 0 0 / 0.06);
+  background: rgb(255 255 255 / 0.96);
+  box-shadow: 0 2px 6px #2d1c100c;
   z-index: -1;
 }
-
 .heart[aria-pressed="true"] {
   color: #e60000;
 }
-
 .add {
-  right: -5px;
-  bottom: -3px;
+  right: -3px;
+  bottom: -4px;
+  min-width: 44px;
+  width: auto;
 }
-
 .add span {
-  display: grid;
-  place-items: center;
-  width: 33px;
-  height: 33px;
-  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 35px;
+  height: 35px;
+  border-radius: 22px;
   color: #fff;
   background: #e60000;
-  transition: background-color 0.2s;
+  box-shadow: 0 2px 6px #e6000018;
+  transition:
+    background-color 0.18s,
+    box-shadow 0.18s;
 }
-
-.add:disabled span {
-  background: #151515;
+.add span:has(b) {
+  gap: 3px;
+  padding: 0 7px;
+  width: auto;
+  background: #24201e;
+  box-shadow: none;
 }
-.add:not(:disabled):active,
+.add b {
+  font-size: 13px;
+  font-weight: 690;
+}
+.inBag span {
+  background: #1b1918;
+  box-shadow: none;
+}
+.inBag svg + svg {
+  display: none;
+}
+.add:active,
 .heart:active {
-  transform: scale(0.9);
+  transform: scale(0.91);
 }
 .link:focus-visible,
 .heart:focus-visible,
@@ -144,36 +165,42 @@
   outline: 2px solid #e60000;
   outline-offset: 2px;
 }
-
 @media (hover: hover) {
   .link:hover .photo {
-    transform: scale(1.045);
+    transform: scale(1.065);
   }
   .heart:hover {
     color: #e60000;
   }
-  .add:not(:disabled):hover span {
-    background: #b90000;
+  .add:hover span {
+    background: #c30000;
+    box-shadow: 0 4px 10px #d90f0f2a;
+  }
+  .inBag:hover svg:first-child {
+    display: none;
+  }
+  .inBag:hover svg + svg {
+    display: block;
   }
 }
-
 @media (prefers-reduced-motion: no-preference) {
-  .heart[aria-pressed="true"] svg {
-    animation: beat 0.35s ease;
+  .heart[aria-pressed="true"] svg,
+  .inBag span,
+  .add b {
+    animation: beat 0.34s ease;
   }
   @keyframes beat {
     0% {
-      transform: scale(0.84);
+      transform: scale(0.83);
     }
     45% {
-      transform: scale(1.23);
+      transform: scale(1.22);
     }
     100% {
       transform: scale(1);
     }
   }
 }
-
 @media (prefers-reduced-motion: reduce) {
   .photo,
   .add,

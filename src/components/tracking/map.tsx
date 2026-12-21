@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { LocateFixed } from "lucide-react";
@@ -11,10 +11,11 @@ type Props = { driver: Trip["driver"]; destination: Point | null; stale: boolean
 
 function fit(map: L.Map, driver: Point | null, destination: Point | null) {
   const points = [driver, destination].filter((p): p is Point => !!p);
-  if (points.length) map.fitBounds(L.latLngBounds(points), { padding: [42, 42], maxZoom: 16, animate: false });
+  if (points.length)
+    map.fitBounds(L.latLngBounds(points), { padding: [42, 42], maxZoom: 16, animate: false });
 }
 
-export default function TrackingMap({ driver, destination, stale, so }: Props) {
+function TrackingMap({ driver, destination, stale, so }: Props) {
   const area = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map>();
   const pins = useRef<L.LayerGroup>();
@@ -81,7 +82,13 @@ export default function TrackingMap({ driver, destination, stale, so }: Props) {
         .addTo(layer);
     }
     if (driver) {
-      const title = stale ? (so ? "Goobtii ugu dambeysay" : "Last known location") : so ? "Darawalka" : "Rider";
+      const title = stale
+        ? so
+          ? "Goobtii ugu dambeysay"
+          : "Last known location"
+        : so
+          ? "Darawalka"
+          : "Rider";
       if (driver.accuracy && driver.accuracy < 2000)
         L.circle(driver, {
           radius: driver.accuracy,
@@ -122,3 +129,16 @@ export default function TrackingMap({ driver, destination, stale, so }: Props) {
     </div>
   );
 }
+
+// A new GPS timestamp alone should not rebuild the markers or close tooltips.
+export default memo(
+  TrackingMap,
+  (a, b) =>
+    a.driver?.lat === b.driver?.lat &&
+    a.driver?.lng === b.driver?.lng &&
+    a.driver?.accuracy === b.driver?.accuracy &&
+    a.destination?.lat === b.destination?.lat &&
+    a.destination?.lng === b.destination?.lng &&
+    a.stale === b.stale &&
+    a.so === b.so,
+);

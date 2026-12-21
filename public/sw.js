@@ -1,47 +1,69 @@
-// Cache public assets only. Checkout, staff sessions and every API request stay on the network.
-const version = "cg-shop-v2";
-const core = ["/offline.html", "/icons/192.png", "/images/shop/logo.webp", "/images/shop/collection.webp"];
-self.addEventListener("install", (e) =>
-  e.waitUntil(
+// Only the offline notice and its logo are required at install time.
+// Next's hashed scripts, styles and fonts already use the browser's immutable cache.
+const version = "cg-shop-v3";
+const offline = "/offline.html";
+const core = [offline, "/images/shop/logo.webp"];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
     caches
       .open(version)
-      .then((c) => c.addAll(core))
+      .then((cache) => cache.addAll(core.map((url) => new Request(url, { cache: "reload" }))))
       .then(() => self.skipWaiting()),
-  ),
-);
-self.addEventListener("activate", (e) =>
-  e.waitUntil(
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
     caches
       .keys()
-      .then((keys) =>
+      .then((names) =>
         Promise.all(
-          keys.filter((k) => k.startsWith("cg-shop-") && k !== version).map((k) => caches.delete(k)),
+          names
+            .filter((name) => name.startsWith("cg-shop-") && name !== version)
+            .map((name) => caches.delete(name)),
         ),
       )
       .then(() => self.clients.claim()),
-  ),
-);
-self.addEventListener("fetch", (e) => {
-  const r = e.request,
-    u = new URL(r.url);
+  );
+});
+
+async function publicImage(event) {
+  const request = event.request;
+  const cache = await caches.open(version).catch(() => null);
+  if (!cache) return fetch(request);
+  const saved = await cache.match(request).catch(() => null);
+  if (saved && Date.now() - Date.parse(saved.headers.get("date")) < 86400000) return saved;
+  const response = await fetch(request).catch((error) => {
+    if (saved) return saved;
+    throw error;
+  });
   if (
-    r.method !== "GET" ||
-    u.origin !== self.location.origin ||
-    /^\/(api|admin|rider|track)(\/|$)/.test(u.pathname)
-  )
+    response !== saved &&
+    response.status === 200 &&
+    !response.redirected &&
+    response.headers.get("content-type")?.startsWith("image/") &&
+    !/private|no-store/i.test(response.headers.get("cache-control") || "")
+  ) {
+    // Return the image without waiting for disk writes, even on storage-constrained phones.
+    event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
+  }
+  return response;
+}
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET" || request.headers.has("authorization") || request.headers.has("range"))
     return;
-  if (r.mode === "navigate") {
-    e.respondWith(fetch(r).catch(() => caches.match("/offline.html")));
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || /^\/(api|admin|rider|track)(\/|$)/.test(url.pathname)) return;
+  if (request.mode === "navigate") {
+    // Never store HTML, including checkout. The fallback has no account or order information.
+    event.respondWith(fetch(request).catch(() => caches.match(offline, { cacheName: version })));
     return;
   }
-  if (!/^\/(images\/shop|icons|_next\/static)\//.test(u.pathname)) return;
-  e.respondWith(
-    caches.open(version).then(async (c) => {
-      const cached = await c.match(r);
-      if (cached) return cached;
-      const res = await fetch(r);
-      if (res.ok && !res.redirected) await c.put(r, res.clone()).catch(() => {});
-      return res;
-    }),
-  );
+  if (url.search || request.destination !== "image") return;
+  if (/^\/(images\/shop\/[\w-]+\.webp|icons\/[\w-]+\.png)$/.test(url.pathname)) {
+    event.respondWith(publicImage(event));
+  }
 });

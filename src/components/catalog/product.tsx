@@ -15,12 +15,22 @@ export function displayName(item: { name_en: string; name_so?: string | null }, 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 export const price = (amount: number) => usd.format(amount);
 
-export function ProductPhoto({ product, large = false }: { product: Product; large?: boolean }) {
+export function ProductPhoto({
+  product,
+  large = false,
+  eager = false,
+}: {
+  product: Product;
+  large?: boolean;
+  eager?: boolean;
+}) {
   const { language } = useLanguage();
   const { categories } = useShop();
   const [failed, setFailed] = useState<string[]>([]);
-  const fallback = categories.find((cat) => cat.id === product.category_id)?.image;
-  const src = product.image && !failed.includes(product.image) ? product.image : fallback;
+  const src =
+    product.image && !failed.includes(product.image)
+      ? product.image
+      : categories.find((cat) => cat.id === product.category_id)?.image;
   if (!src || failed.includes(src))
     return (
       <span className={styles.missing}>
@@ -38,6 +48,8 @@ export function ProductPhoto({ product, large = false }: { product: Product; lar
       }
       className={styles.photo}
       priority={large}
+      loading={large || eager ? "eager" : "lazy"}
+      draggable={false}
       unoptimized={src.endsWith(".webp") || src.startsWith("https://")}
       onError={() => setFailed((values) => [...values, src])}
     />
@@ -49,11 +61,12 @@ export function SaveButton({ product }: { product: Product }) {
   const { saved, toggleSaved } = useShop();
   const selected = saved.includes(product.id);
   const so = language === "so";
+  const label = selected ? (so ? "Ka saar kaydka" : "Remove from saved") : so ? "Kaydi" : "Save";
   return (
     <button
       type="button"
       aria-pressed={selected}
-      aria-label={`${so ? "Kaydi" : "Save"} ${displayName(product, so)}`}
+      aria-label={`${label} ${displayName(product, so)}`}
       className={styles.heart}
       onClick={() => toggleSaved(product.id)}
     >

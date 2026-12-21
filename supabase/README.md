@@ -53,3 +53,5 @@ separately in the app. Newly entered mobile money references stay in review
 until staff verify them with the provider. Only enable a receiving number
 after the merchant verifies it. Configure Stripe server secrets and a
 signed webhook before enabling card payments.
+
+Run `supabase/verify-tracking.sql` and `supabase/verify-studio.sql` after their respective migrations. Each uses a rollback-only transaction. The studio migration extends the existing public settings allowlist without changing access policies or replacing existing values.

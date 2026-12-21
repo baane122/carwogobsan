@@ -7,7 +7,6 @@ import "./globals.css";
 import { LanguageProvider } from "@/components/language-context";
 import { ShopProvider } from "@/lib/shop";
 import { Storefront } from "@/components/storefront";
-import { categories, products } from "@/lib/data";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -35,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         <LanguageProvider>
-          <ShopProvider initial={{ categories, products: products.filter((p) => p.active) }}>
+          <ShopProvider>
             <Storefront>{children}</Storefront>
           </ShopProvider>
         </LanguageProvider>

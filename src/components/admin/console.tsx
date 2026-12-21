@@ -1,5 +1,6 @@
 "use client";
 
+import { MediaPicker } from "./media-picker";
 import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
@@ -62,16 +63,19 @@ export type Settings = {
   settings: Record<string, string> & { stripe_enabled: boolean };
   stripe_ready: boolean;
 };
-export const usd = (value: number) =>
-  Number(value).toLocaleString("en-US", { style: "currency", currency: "USD" });
-export const fmtDate = (value: string) =>
-  new Date(value).toLocaleString("en-GB", {
-    timeZone: "Africa/Mogadishu",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+const currency = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
+const dateTime = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Africa/Mogadishu",
+  month: "short",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+export const usd = (value: number) => currency.format(value);
+export const fmtDate = (value: string) => dateTime.format(new Date(value));
 export const slugify = (name: string) =>
   name
     .trim()
@@ -82,6 +86,15 @@ export const message = (error: unknown) =>
   error instanceof Error
     ? error.message
     : "Could not complete the request. Please try again.";
+
+export class RequestError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
 
 export async function request<T>(
   endpoint: string,
@@ -102,7 +115,8 @@ export async function request<T>(
     if ([401, 403].includes(response.status) && endpoint !== "admin/session") {
       window.dispatchEvent(new Event("cg:signout"));
     }
-    throw new Error(
+    throw new RequestError(
+      response.status,
       data?.error || "The server is unavailable. Please try again.",
     );
   }
@@ -426,7 +440,15 @@ export function Photo({
             }}
           />
         </label>
-        <small> JPG, PNG, AVIF or WebP · 5 MB</small>
+        {!progress && (
+          <MediaPicker
+            choose={(url) => {
+              setValue(url);
+              setError("");
+            }}
+          />
+        )}
+        <small className="block mt-2">JPG, PNG, AVIF or WebP · 5 MB</small>
       </div>
       <input
         aria-label="Image URL"

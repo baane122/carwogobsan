@@ -1,0 +1,43 @@
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px var(--pad);
+  gap: 6px;
+  background: #faf8f5;
+  border-top: 1px solid var(--line);
+}
+.bar small {
+  text-align: right;
+}
+.zone {
+  padding-left: var(--pad);
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--line);
+}
+.zone > label {
+  align-self: stretch;
+  width: 38px;
+}
+.zone.zone > button {
+  border: 0;
+  padding-left: 0;
+}
+.zone[data-selected="true"] {
+  background: #fffbf9;
+}
+.rate {
+  display: grid;
+  gap: 4px;
+  text-align: right;
+}
+@media (max-width: 380px) {
+  .bar small {
+    max-width: 50%;
+    font-size: 11px;
+  }
+  .zone > label {
+    width: 32px;
+  }
+}

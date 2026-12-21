@@ -1,0 +1,150 @@
+.actions,
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.head {
+  padding: var(--pad);
+  gap: 18px;
+}
+.head h2 {
+  font-size: clamp(18px, 2.3vw, 24px);
+  letter-spacing: -0.035em;
+}
+.head p {
+  margin-top: 4px;
+  font-size: 13px;
+}
+.ring {
+  --ring: #137957;
+  width: 72px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  padding: 6px;
+}
+.ring[data-attention="true"] {
+  --ring: #ad6308;
+}
+.ring span {
+  border-radius: 50%;
+  background: white;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-weight: 730;
+  font-size: 18px;
+  letter-spacing: -0.04em;
+}
+.peak {
+  margin-left: auto;
+  text-align: right;
+}
+.peak strong {
+  display: block;
+  font-size: 22px;
+  letter-spacing: -0.04em;
+}
+.check {
+  display: grid;
+  align-items: center;
+  gap: 14px;
+  grid-template-columns: 20px minmax(0, 1fr) minmax(130px, 26%) 80px;
+  padding: 18px var(--pad);
+  border-top: 1px solid var(--line);
+}
+.check small {
+  display: block;
+  overflow-wrap: anywhere;
+  margin-top: 2px;
+}
+.check > span {
+  justify-self: end;
+}
+.check > svg {
+  color: #137957;
+}
+.check[data-status="warning"] > svg {
+  color: #ad6308;
+}
+.check[data-status="error"] > svg {
+  color: #bc2719;
+}
+.check.check a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #a82014;
+  font-weight: 650;
+  font-size: 13px;
+  margin-top: 5px;
+}
+.measure {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+.measure span,
+.measure i {
+  height: 5px;
+  background: #f1efec;
+  display: block;
+  border-radius: 5px;
+}
+.measure i {
+  background: #938375;
+  transition: width 0.35s;
+}
+.measure small {
+  min-width: 62px;
+  text-align: right;
+}
+@media (max-width: 650px) {
+  .ring {
+    width: 56px;
+    padding: 5px;
+  }
+  .ring span {
+    font-size: 15px;
+  }
+  .head {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 12px;
+  }
+  .peak {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    grid-column: 1/-1;
+    border-top: 1px solid var(--line);
+    padding-top: 10px;
+  }
+  .peak strong {
+    font-size: 16px;
+    margin-left: auto;
+  }
+  .check {
+    grid-template-columns: 18px minmax(0, 1fr) auto;
+    gap: 6px 9px;
+    align-items: start;
+  }
+  .check > svg {
+    margin-top: 1px;
+  }
+  .check > span {
+    grid-row: 1;
+    grid-column: 3;
+  }
+  .measure {
+    grid-row: 2;
+    grid-column: 2/4;
+  }
+}

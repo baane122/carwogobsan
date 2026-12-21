@@ -58,7 +58,7 @@ export default function TermsPage() {
   return (
     <div className={"cg-width " + s.page}>
       <article className={s.document}>
-        <header>
+        <header id="contents">
           <p className={s.kicker}>Carwo Gobsan</p>
           <h1>
             {so ? (
@@ -71,7 +71,15 @@ export default function TermsPage() {
               </>
             )}
           </h1>
-          <Link href="/delivery" className={s.lineLink}>
+          <nav aria-label={so ? "Qaybaha" : "On this page"} className={s.jump}>
+            {rules.map(([title], i) => (
+              <a key={i} href={"#section-" + (i + 1)}>
+                <span>{String(i + 1).padStart(2, "0")}</span>
+                {title}
+              </a>
+            ))}
+          </nav>
+          <Link href="/cart#delivery" className={s.lineLink}>
             {so ? "Qiimaha keenista" : "Delivery prices"}
             <ArrowRight size={17} />
           </Link>
@@ -81,9 +89,12 @@ export default function TermsPage() {
           </Link>
         </header>
         <div>
-          {rules.map(([title, copy]) => (
-            <section key={title}>
-              <h2>{title}</h2>
+          {rules.map(([title, copy], i) => (
+            <section id={"section-" + (i + 1)} key={i}>
+              <h2>
+                <span>{String(i + 1).padStart(2, "0")}</span>
+                {title}
+              </h2>
               <p>{copy}</p>
             </section>
           ))}
@@ -100,6 +111,9 @@ export default function TermsPage() {
           >
             {so ? "WhatsApp nagu weydii" : "Ask us on WhatsApp"}
             <ArrowRight size={18} />
+          </a>
+          <a className={s.backTop} href="#contents">
+            {so ? "Ku laabo qaybaha" : "Back to contents"} ↑
           </a>
         </div>
       </article>

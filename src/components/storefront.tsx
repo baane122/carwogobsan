@@ -22,7 +22,8 @@ import {
 import { useLanguage } from "./language-context";
 import { useShop } from "@/lib/shop";
 import { useCartStore } from "@/lib/store";
-import { deliveryZones, placeName, whatsappLink } from "@/lib/delivery";
+import { deliveryZones, placeName } from "@/lib/delivery";
+import { draftUrl } from "@/lib/whatsapp";
 
 export function WhatsAppIcon({ size = 22 }: { size?: number }) {
   return (
@@ -82,26 +83,7 @@ export function Storefront({ children }: { children: ReactNode }) {
   }, [path]);
   if (path.startsWith("/admin") || path === "/rider") return <>{children}</>;
   const ask = (quote: boolean) =>
-    whatsappLink(
-      [
-        so ? "*Salaan Carwo Gobsan!*" : "*Hi Carwo Gobsan!*",
-        quote
-          ? so
-            ? "Fadlan ii soo dir qiimaha iyo kharashka keenista."
-            : "Could I get a quote including delivery?"
-          : so
-            ? "Waxaan rabaa inaan dalbado."
-            : "I’d like to place an order.",
-        ...items.map(
-          (i) =>
-            i.quantity + " × " + ((so && i.nameSo) || i.name) + " · $" + (i.price * i.quantity).toFixed(2),
-        ),
-        zone,
-      ]
-        .filter(Boolean)
-        .join("\n"),
-      settings.whatsapp,
-    );
+    draftUrl(settings, { so, quote, items, destination: placeName(zone, so) });
   const lang = (
     <button
       className="cg-lang"
@@ -138,9 +120,9 @@ export function Storefront({ children }: { children: ReactNode }) {
   );
   return (
     <>
-      <div className="cg-notice">
+      <div className="cg-notice" data-home={path === "/"}>
         <div className="cg-width">
-          <Link href="/delivery">
+          <Link href="/cart#delivery">
             <Truck size={16} />
             {settings[so ? "announcement_so" : "announcement_en"] ||
               (so ? "Gaadhsiin bilaash ah gudaha Hargeysa" : "Free delivery in Hargeisa")}
@@ -156,7 +138,7 @@ export function Storefront({ children }: { children: ReactNode }) {
       <header className="cg-header">
         <div className="cg-width cg-top">
           {logo}
-          <Link href="/delivery" className="cg-location">
+          <Link href="/cart#delivery" className="cg-location">
             <MapPin size={19} />
             <span>
               <small>{so ? "Geyn" : "Deliver to"}</small>
@@ -202,7 +184,7 @@ export function Storefront({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main className="cg-main">{children}</main>
-      <footer className="cg-footer">
+      <footer className="cg-footer" data-checkout={path === "/cart"}>
         <div className="cg-width">
           <section>
             {logo}
@@ -214,7 +196,7 @@ export function Storefront({ children }: { children: ReactNode }) {
           <section>
             <b>{so ? "Dukaanka" : "Shop"}</b>
             <Link href="/products">{so ? "Dhammaan" : "All products"}</Link>
-            <Link href="/delivery">{so ? "Gaadhsiinta" : "Delivery prices"}</Link>
+            <Link href="/cart#delivery">{so ? "Dambiisha iyo keenista" : "Cart & delivery"}</Link>
             <Link href="/track">{so ? "Raac dalabka" : "Track your order"}</Link>
           </section>
           <section>
@@ -249,24 +231,20 @@ export function Storefront({ children }: { children: ReactNode }) {
           </div>
         </div>
       </footer>
-      <nav className="cg-nav" aria-label="Shop">
-        <Link href="/" data-active={path === "/"}>
+      <nav className="cg-nav" aria-label={so ? "Dukaanka" : "Shop"}>
+        <Link href="/" aria-current={path === "/" ? "page" : undefined}>
           <House />
           {so ? "Hoyga" : "Home"}
         </Link>
-        <Link href="/products" data-active={path.startsWith("/products")}>
+        <Link href="/products" aria-current={path.startsWith("/products") ? "page" : undefined}>
           <LayoutGrid />
           {so ? "Dukaan" : "Shop"}
         </Link>
-        <button onClick={() => chat.current?.showModal()}>
+        <button aria-haspopup="dialog" onClick={() => chat.current?.showModal()}>
           <WhatsAppIcon />
           WhatsApp
         </button>
-        <Link href="/delivery" data-active={path === "/delivery" || path === "/track"}>
-          <Truck />
-          {so ? "Keenis" : "Delivery"}
-        </Link>
-        <Link href="/cart" data-active={path === "/cart"}>
+        <Link href="/cart" aria-current={path === "/cart" ? "page" : undefined}>
           {bag}
           {so ? "Dambiil" : "Cart"}
         </Link>
@@ -279,7 +257,7 @@ export function Storefront({ children }: { children: ReactNode }) {
         }}
       >
         <div>
-          <button aria-label="Close" onClick={() => chat.current?.close()}>
+          <button aria-label={so ? "Xidh" : "Close"} onClick={() => chat.current?.close()}>
             <X size={20} />
           </button>
           <WhatsAppIcon size={35} />
@@ -302,7 +280,7 @@ export function Storefront({ children }: { children: ReactNode }) {
       </dialog>
       <dialog className="cg-dialog" ref={instructions}>
         <div>
-          <button aria-label="Close" onClick={() => instructions.current?.close()}>
+          <button aria-label={so ? "Xidh" : "Close"} onClick={() => instructions.current?.close()}>
             <X size={20} />
           </button>
           <Smartphone />
