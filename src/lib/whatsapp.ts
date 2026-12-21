@@ -1,27 +1,20 @@
 import { whatsappLink } from "./delivery";
+import { selectionCode } from "./selection-code";
 
 export const draftFields = {
   items: "Items & quantities",
   totals: "Prices & fees",
   destination: "Delivery or pickup",
   contact: "Name & phone",
-  link: "Product link",
+  link: "Photo link",
 };
 
-const blocks = "\n\n{items}\n{link}\n\n{totals}\n\n{destination}\n{contact}";
+const blocks = "\n\n{items}\n\n{totals}\n{destination}\n{contact}\n\n{link}";
 export const defaultDrafts = {
-  wa_quote_en:
-    "💬 *Carwo Gobsan · Quote*\nSalaan! Could you confirm availability and quote the total, including delivery if needed?" +
-    blocks,
-  wa_quote_so:
-    "💬 *Carwo Gobsan · Qiime*\nSalaan! Alaabtan ma haysaan? Fadlan ii soo sheega qiimaha iyo kharashka keenista haddii loo baahdo." +
-    blocks,
-  wa_order_en:
-    "🛍️ *Carwo Gobsan · Order*\nSalaan! I’d like to place an order. Please confirm availability and the final price." +
-    blocks,
-  wa_order_so:
-    "🛍️ *Carwo Gobsan · Dalab*\nSalaan! Waxaan rabaa inaan dalbado. Fadlan ii xaqiijiya helitaanka iyo qiimaha guud." +
-    blocks,
+  wa_quote_en: "*Salaan, Carwo Gobsan!* 👋\nCould you confirm availability and the final price?" + blocks,
+  wa_quote_so: "*Salaan, Carwo Gobsan!* 👋\nAlaabtan ma haysaan? Fadlan ii soo sheega qiimaha guud." + blocks,
+  wa_order_en: "*Salaan, Carwo Gobsan!* 👋\nI’d like to place this order." + blocks,
+  wa_order_so: "*Salaan, Carwo Gobsan!* 👋\nWaxaan rabaa inaan dalbado alaabtan." + blocks,
 };
 
 export type DraftKey = keyof typeof defaultDrafts;
@@ -29,7 +22,14 @@ export function draftKey(quote: boolean, so: boolean): DraftKey {
   return `wa_${quote ? "quote" : "order"}_${so ? "so" : "en"}`;
 }
 
-type DraftItem = { name: string; nameSo?: string; quantity: number; price: number };
+export type DraftItem = {
+  id?: string;
+  image?: string;
+  name: string;
+  nameSo?: string;
+  quantity: number;
+  price: number;
+};
 export type Draft = {
   so: boolean;
   quote: boolean;
@@ -44,7 +44,7 @@ export type Draft = {
 
 type Field = keyof typeof draftFields;
 const fields = Object.keys(draftFields) as Field[];
-const usd = (value: number) => "$" + value.toFixed(2);
+const usd = (cents: number) => "$" + (cents / 100).toFixed(2);
 const singleLine = (value?: string) => value?.replace(/\s+/g, " ").trim() || "";
 
 export function draftIssue(value: string): string {
@@ -55,68 +55,87 @@ export function draftIssue(value: string): string {
   return "";
 }
 
-// Only explicit shopping fields enter a draft. Payment credentials, proof of
-// payment, GPS coordinates, order tokens and checkout notes stay out of chat.
+export function selectionUrl(draft: Draft) {
+  const code = selectionCode(draft);
+  return code ? "https://carwogobsan.com/s/" + code : "";
+}
+
+// Keep payment references, private tracking tokens, coordinates and notes out
+// of both messages and links. The link only identifies published products.
 export function renderDraft(draft: Draft, template?: string) {
-  const { so, quote, items = [], fee, pickup, link } = draft;
-  const source = template && !draftIssue(template) ? template.trim() : defaultDrafts[draftKey(quote, so)];
-  const subtotal = items.reduce((acc, i) => acc + i.quantity * Math.round(i.price * 100), 0) / 100;
+  const { so, quote, items = [], fee, pickup } = draft;
+  const photo = selectionUrl(draft);
+  const link = photo || draft.link || "";
+  const destination = singleLine(draft.destination);
+  let source = template && !draftIssue(template) ? template.trim() : defaultDrafts[draftKey(quote, so)];
+  if (!items.length && quote && source === defaultDrafts[draftKey(quote, so)]) {
+    source =
+      (destination
+        ? so
+          ? "*Salaan, Carwo Gobsan!*\nWaa imisa kharashka keenistu?"
+          : "*Salaan, Carwo Gobsan!*\nHow much is delivery to this area?"
+        : so
+          ? "*Salaan, Carwo Gobsan!*\nMa heli karaa qiimaha alaab aan raadinayo?"
+          : "*Salaan, Carwo Gobsan!*\nCould I get a price for an item I’m looking for?") + blocks;
+  }
+  const subtotal = items.reduce((acc, i) => acc + i.quantity * Math.round(i.price * 100), 0);
   const lines = items.map((i) => {
     const name = singleLine((so && i.nameSo) || i.name);
-    const linePrice = usd(i.price * i.quantity);
-    return link
-      ? `*${name}*\n${i.quantity} × ${usd(i.price)} = ${linePrice}`
-      : `${i.quantity} × ${name} · ${linePrice}`;
+    return i.quantity + " × " + name + " · " + usd(i.quantity * Math.round(i.price * 100));
   });
   const delivery = so ? "Keenista" : "Delivery";
-  const totals = [];
-  if (items.length && !link) {
-    if (!pickup && fee !== undefined) {
-      totals.push((so ? "Alaabta" : "Subtotal") + " · " + usd(subtotal));
+  const totals: string[] = [];
+  if (items.length) {
+    if (!pickup && (fee == null || fee > 0))
+      totals.push("*" + (so ? "Alaabta" : "Subtotal") + "  " + usd(subtotal) + "*");
+    if (!pickup && fee !== undefined)
       totals.push(
         delivery +
           " · " +
           (fee === null
             ? so
-              ? "Fadlan xaqiijiya"
-              : "Please confirm"
+              ? "Qiimaha ii sheeg"
+              : "Please quote"
             : fee === 0
               ? so
                 ? "Bilaash"
                 : "Free"
-              : usd(fee)),
+              : usd(Math.round(fee * 100))),
       );
-    }
     if (pickup || typeof fee === "number")
-      totals.push("*" + (so ? "Wadarta" : "Total") + " · " + usd(subtotal + (fee || 0)) + "*");
-    else if (fee === undefined)
-      totals.push("*" + (so ? "Alaabta" : "Subtotal") + " · " + usd(subtotal) + "*");
+      totals.push(
+        "*" +
+          (so ? "Wadarta" : "Total") +
+          "  " +
+          usd(subtotal + (pickup ? 0 : Math.round((fee || 0) * 100))) +
+          "*",
+      );
   }
-  const destination = singleLine(draft.destination);
   const info: Record<Field, string> = {
     items: lines.join("\n"),
     totals: totals.join("\n"),
-    destination:
-      quote && !items.length && destination
-        ? (so ? "📍 Qiimaha keenista · " : "📍 Delivery quote · ") + destination
-        : pickup
-          ? so
-            ? "🏬 Dukaanka ayaan ka qaadayaa"
-            : "🏬 Store pickup"
-          : destination
-            ? "📍 " + destination
-            : "",
+    destination: pickup
+      ? so
+        ? "🏬 Ka qaadasho dukaanka"
+        : "🏬 Store pickup"
+      : destination
+        ? "📍 " + destination
+        : "",
     contact: [singleLine(draft.name), singleLine(draft.phone)].filter(Boolean).join(" · "),
-    link: link || "",
+    link,
   };
-  // Customers keep the contents of their cart even if an editor removes a field.
-  // Replacements run in one pass, so placeholders in item names stay literal.
+  // A large cart can exceed mobile deep-link limits. The full illustrated list
+  // remains available through the selection link, even in the compact draft.
+  if (photo && lines.length > 8) {
+    const count = items.reduce((n, item) => n + item.quantity, 0);
+    info.items = so
+      ? count + " alaab · Liiska iyo sawirrada"
+      : count + " items · Full list and photos linked";
+  }
   const remaining = new Set(fields);
-  const text = source.replace(/\{(\w+)\}/g, (_, field: Field) =>
-    remaining.delete(field) ? info[field] : "",
-  );
+  const text = source.replace(/\{(\w+)\}/g, (_, k: Field) => (remaining.delete(k) ? info[k] : ""));
   const extra = Array.from(remaining)
-    .map((field) => info[field])
+    .map((k) => info[k])
     .filter(Boolean)
     .join("\n");
   const result = [text, extra]
@@ -124,16 +143,11 @@ export function renderDraft(draft: Draft, template?: string) {
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-  return result || renderDefaultGreeting(quote, so);
-}
-
-function renderDefaultGreeting(quote: boolean, so: boolean) {
-  return defaultDrafts[draftKey(quote, so)].split("\n\n")[0];
+  return result || defaultDrafts[draftKey(quote, so)].split("\n\n")[0];
 }
 
 export function draftUrl(settings: Record<string, string>, draft: Draft) {
   const message = renderDraft(draft, settings[draftKey(draft.quote, draft.so)]);
-  // A pasted, truncated Unicode character must not break the order button.
   const safe = Array.from(message, (c) => (c.length === 1 && /[\uD800-\uDFFF]/.test(c) ? "�" : c)).join("");
   return whatsappLink(safe, settings.whatsapp);
 }

@@ -10,7 +10,18 @@ const nextConfig = {
       },
     ],
   },
-  experimental: { cpus: 3, optimizePackageImports: ["lucide-react", "framer-motion"] },
+  experimental: {
+    cpus: 3,
+    serverComponentsExternalPackages: ["fontkit"],
+    optimizePackageImports: ["lucide-react", "framer-motion"],
+    outputFileTracingIncludes: {
+      "/s/**/photo.jpg": [
+        "./public/images/shop/*.webp",
+        "./node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-*.woff2",
+        "./node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2",
+      ],
+    },
+  },
   async redirects() {
     return [{ source: "/delivery", destination: "/cart#delivery", permanent: true }];
   },

@@ -7,7 +7,6 @@ import {
   ArrowRight,
   Banknote,
   CreditCard,
-  MessageCircle,
   Minus,
   Plus,
   ShoppingBag,
@@ -19,18 +18,12 @@ import {
 import { useLanguage } from "@/components/language-context";
 import { useCartStore } from "@/lib/store";
 import { placeName } from "@/lib/delivery";
-import { draftUrl } from "@/lib/whatsapp";
+import { useDraftPreview, useWhatsAppSource } from "@/components/chat-context";
+import { WhatsAppIcon } from "@/components/storefront";
 import { useShop } from "@/lib/shop";
 import { DeliveryBanner } from "./DeliveryBanner";
 import { PickupNote, usd, useDestination, ZonePicker } from "../delivery/ZonePicker";
-import {
-  cardCheckout,
-  postOrderApi,
-  receiptKey,
-  type Settings,
-  type Payment,
-  type Receipt,
-} from "./order";
+import { cardCheckout, postOrderApi, receiptKey, type Settings, type Payment, type Receipt } from "./order";
 import { DeliveryPin, type Pin } from "./DeliveryPin";
 import { ReceiptView } from "./ReceiptView";
 import s from "./cart.module.css";
@@ -159,23 +152,37 @@ export default function CartPage() {
     };
   };
 
-  function whatsapp(requestQuote: boolean) {
+  const preview = useDraftPreview();
+  const needsQuote =
+    !hasItems ||
+    unavailableItems ||
+    items.some((i) => i.price <= 0) ||
+    quote ||
+    (!pickup && destination.state === "offline");
+  const destinationName = [placeName(deliveryCity, so), placeName(zone?.district || "", so)]
+    .filter(Boolean)
+    .join(", ");
+  function currentDraft() {
+    if (!form.current || !hasItems) return { so, quote: true, destination: pickup ? "" : destinationName };
     const d = details();
-    const destination = [placeName(deliveryCity, so), placeName(zone?.district || "", so), d.address]
-      .filter(Boolean)
-      .join(", ");
-    const url = draftUrl(values, {
+    return {
       so,
-      quote: requestQuote,
+      quote: needsQuote,
       items,
       pickup,
-      destination,
+      destination: pickup ? "" : [destinationName, d.address].filter(Boolean).join(", "),
       name: d.customer_name,
       phone: d.customer_phone,
-      fee,
-    });
-    window.open(url, "_blank", "noopener,noreferrer");
+      fee: pickup
+        ? 0
+        : destination.state === "offline"
+          ? null
+          : destination.state === "live"
+            ? zone?.fee
+            : undefined,
+    };
   }
+  useWhatsAppSource(() => (receipt ? null : currentDraft()));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -256,9 +263,6 @@ export default function CartPage() {
       />
     );
 
-  const destinationName = [placeName(deliveryCity, so), placeName(zone?.district || "", so)]
-    .filter(Boolean)
-    .join(", ");
   return (
     <form className={s.wrap} ref={form} onSubmit={submit}>
       <header className={s.heading}>
@@ -376,15 +380,15 @@ export default function CartPage() {
               <>
                 <ZonePicker destination={destination} />
                 {!hasItems ? (
-                  <a
-                    href={draftUrl(values, { so, quote: true, destination: destinationName })}
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    onClick={() => preview(currentDraft())}
                     className={s.whats}
-                    target="_blank"
-                    rel="noreferrer"
                   >
-                    <MessageCircle size={18} />
-                    {so ? "Qiimaha ku weydii WhatsApp" : "Request quote on WhatsApp"}
-                  </a>
+                    <WhatsAppIcon size={19} />
+                    {so ? "Qiimaha ku weydii WhatsApp" : "Request a quote on WhatsApp"}
+                  </button>
                 ) : (
                   <>
                     <label className={s.label}>
@@ -545,12 +549,21 @@ export default function CartPage() {
                 <ArrowRight size={18} />
               </button>
             )}
-            <button type="button" className={s.whats} disabled={busy} onClick={() => whatsapp(false)}>
-              <MessageCircle size={19} />
-              {so ? "WhatsApp ku dalbo" : "Order on WhatsApp"}
-            </button>
-            <button type="button" className={s.secondary} disabled={busy} onClick={() => whatsapp(true)}>
-              {so ? "Qiimaha ku weydii WhatsApp" : "Request quote on WhatsApp"}
+            <button
+              type="button"
+              className={s.whats}
+              disabled={busy}
+              aria-haspopup="dialog"
+              onClick={() => preview(currentDraft())}
+            >
+              <WhatsAppIcon size={20} />
+              {needsQuote
+                ? so
+                  ? "Qiimaha ku weydii WhatsApp"
+                  : "Request a quote on WhatsApp"
+                : so
+                  ? "WhatsApp ku dalbo"
+                  : "Order on WhatsApp"}
             </button>
           </aside>
         )}

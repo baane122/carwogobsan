@@ -22,7 +22,7 @@ import { useShop } from "@/lib/shop";
 import { useLanguage } from "@/components/language-context";
 import { ProductCard } from "@/components/product-card";
 import { WhatsAppIcon } from "@/components/storefront";
-import { draftUrl } from "@/lib/whatsapp";
+import { useDraftPreview } from "./chat-context";
 
 function QuickFind({ products, so }: { products: Product[]; so: boolean }) {
   const router = useRouter();
@@ -209,6 +209,7 @@ export default function Home({
 }: {
   preview: { categories: typeof import("@/lib/data").categories; products: Product[] };
 }) {
+  const previewChat = useDraftPreview();
   const shop = useShop(),
     { settings } = shop,
     so = useLanguage().language === "so";
@@ -345,10 +346,10 @@ export default function Home({
               </p>
             </div>
           </div>
-          <a target="_blank" rel="noreferrer" href={draftUrl(settings, { so, quote: true })}>
+          <button type="button" aria-haspopup="dialog" onClick={() => previewChat({ so, quote: true })}>
             <WhatsAppIcon size={19} />
             {so ? "Weydii qiimaha" : "Request a quote"}
-          </a>
+          </button>
         </section>
       )}
     </div>

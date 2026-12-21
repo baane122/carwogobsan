@@ -73,7 +73,7 @@ a {
 .cg-title > a,
 .cg-title > button,
 .cg-dialog a,
-.cg-help a,
+.cg-help button,
 .cg-help > div {
   display: flex;
   align-items: center;
@@ -159,7 +159,7 @@ a {
   place-items: center;
 }
 .cg-contact,
-.cg-help a {
+.cg-help button {
   font-weight: 680;
   font-size: 14px;
   color: #087840;
@@ -779,7 +779,7 @@ a {
   font-size: 21px;
   margin-bottom: 5px;
 }
-.cg-help a {
+.cg-help button {
   border-radius: 45px;
   padding: 12px 18px;
   border: 1px solid #bdd9c8;

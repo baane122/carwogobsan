@@ -8,7 +8,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Expand,
-  MessageCircle,
   Minus,
   Plus,
   Share2,
@@ -20,7 +19,8 @@ import { ProductCard } from "@/components/product-card";
 import { displayName, price, ProductPhoto, SaveButton } from "@/components/catalog/product";
 import type { Product } from "@/lib/data";
 import { useShop } from "@/lib/shop";
-import { draftUrl } from "@/lib/whatsapp";
+import { useDraftPreview, useWhatsAppSource } from "@/components/chat-context";
+import { WhatsAppIcon } from "@/components/storefront";
 import { useCartStore } from "@/lib/store";
 import grid from "@/components/catalog/catalog.module.css";
 import s from "./detail.module.css";
@@ -28,13 +28,33 @@ import s from "./detail.module.css";
 export default function ProductClient({ id, initial }: { id: string; initial: Product | null }) {
   const { language } = useLanguage();
   const so = language === "so";
-  const { products, busy, categories, add, settings, source } = useShop();
+  const { products, busy, categories, add, source } = useShop();
   const [selected, setSelected] = useState(1);
   const [shareStatus, setShareStatus] = useState("");
   const zoom = useRef<HTMLDialogElement>(null);
   const inCart = useCartStore((state) => state.items.find((item) => item.id === id)?.quantity || 0);
   const product =
     ((busy || source === "catalog") && initial) || products.find((p) => p.id === id && p.active);
+  const preview = useDraftPreview();
+  const available = Math.max(0, Math.min(99, product?.stock ?? 0) - inCart);
+  const quantity = Math.max(1, Math.min(selected, available));
+  const draft = product
+    ? {
+        so,
+        quote: product.stock <= 0 || product.price <= 0,
+        items: [
+          {
+            id: product.id,
+            name: product.name_en,
+            nameSo: product.name_so,
+            image: product.image,
+            quantity,
+            price: product.price,
+          },
+        ],
+      }
+    : null;
+  useWhatsAppSource(() => draft);
   const shop = so ? "Dukaanka" : "Shop";
   if (!product) {
     return (
@@ -66,19 +86,9 @@ export default function ProductClient({ id, initial }: { id: string; initial: Pr
   const related = products
     .filter((p) => p.id !== id && p.category_id === product.category_id && p.active)
     .slice(0, 4);
-  const available = Math.max(0, Math.min(99, product.stock) - inCart);
-  const quantity = Math.max(1, Math.min(selected, available));
   const link = "https://carwogobsan.com/products/" + encodeURIComponent(id);
   const unitPrice = price(product.price);
   const lineTotal = price(quantity * product.price);
-  const whatsapp = (quote: boolean) =>
-    draftUrl(settings, {
-      so,
-      quote,
-      link,
-      items: [{ name, quantity, price: product.price }],
-    });
-
   async function share() {
     try {
       if (navigator.share) return await navigator.share({ title: name, url: link });
@@ -186,17 +196,20 @@ export default function ProductClient({ id, initial }: { id: string; initial: Pr
             </Link>
           )}
 
-          <div className={s.contact}>
-            {product.stock > 0 && (
-              <a href={whatsapp(false)} target="_blank" rel="noopener noreferrer">
-                <MessageCircle size={19} />
-                {so ? "Ka dalbo WhatsApp" : "Order on WhatsApp"}
-              </a>
-            )}
-            <a href={whatsapp(true)} target="_blank" rel="noopener noreferrer">
-              {so ? "Qiimaha ku weydii WhatsApp" : "Request a quote on WhatsApp"} <ArrowRight size={16} />
-            </a>
-          </div>
+          {draft && (
+            <div className={s.contact}>
+              <button type="button" aria-haspopup="dialog" onClick={() => preview(draft)}>
+                <WhatsAppIcon size={20} />
+                {draft.quote
+                  ? so
+                    ? "Qiimaha ku weydii WhatsApp"
+                    : "Request a quote on WhatsApp"
+                  : so
+                    ? "Ka dalbo WhatsApp"
+                    : "Order on WhatsApp"}
+              </button>
+            </div>
+          )}
 
           <Link className={s.delivery} href="/cart#delivery">
             <Image alt="" src="/images/shop/rider.webp" width={72} height={54} loading="lazy" />

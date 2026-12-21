@@ -22,40 +22,37 @@ import {
 import { useLanguage } from "./language-context";
 import { useShop } from "@/lib/shop";
 import { useCartStore } from "@/lib/store";
-import { deliveryZones, placeName } from "@/lib/delivery";
-import { draftUrl } from "@/lib/whatsapp";
+import { deliveryZones, placeName, type DeliveryZone } from "@/lib/delivery";
+import type { Draft } from "@/lib/whatsapp";
+import { ChatSource, DraftPreview } from "./chat-context";
+import { ChatSheet } from "./chat-sheet";
 
-export function WhatsAppIcon({ size = 22 }: { size?: number }) {
-  return (
-    <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-      <path
-        fillRule="evenodd"
-        d="M12 1a10.88 10.88 0 0 0-9.5 16.22L1 23l5.93-1.53A10.93 10.93 0 1 0 12 1Zm0 1.96a8.96 8.96 0 1 1-4.58 16.65l-.36-.2-3.34.88.87-3.3-.22-.38A8.96 8.96 0 0 1 12 2.96Zm-3.37 4.1c-.26 0-.58.04-.85.32-.36.38-1.25 1.2-1.25 2.87s1.23 3.24 1.4 3.47c.17.22 2.4 3.72 5.87 4.88 2.48.82 3.28.39 3.95-.08.61-.43 1.09-1.38 1.1-2.04.02-.38.01-.49-.19-.59-.24-.13-2.25-1.12-2.56-1.23-.32-.11-.55-.17-.78.17-.24.36-.95 1.21-1.16 1.45-.23.24-.47.25-.82.08-1.2-.6-2.48-1.26-3.81-3.29-.28-.42.16-.68.81-1.52.22-.27.37-.56.2-.91l-1.07-2.6c-.24-.55-.48-.98-.84-.98Z"
-        transform="translate(0 -.5)"
-      />
-    </svg>
-  );
-}
+import { WhatsAppIcon } from "./whatsapp-icon";
+export { WhatsAppIcon };
 type InstallEvent = Event & { prompt: () => Promise<void> };
 export function Storefront({ children }: { children: ReactNode }) {
   const path = usePathname(),
     router = useRouter();
   const { language, setLanguage } = useLanguage(),
     so = language === "so";
-  const { settings, saved } = useShop();
+  const { settings, saved, products, source } = useShop();
   const items = useCartStore((s) => s.items),
     count = items.reduce((n, i) => n + i.quantity, 0);
   const [zone, setZone] = useState(""),
     [search, setSearch] = useState("");
   const [install, setInstall] = useState<InstallEvent>();
   const [installed, setInstalled] = useState(false);
-  const chat = useRef<HTMLDialogElement>(null),
-    instructions = useRef<HTMLDialogElement>(null);
+  const [draft, preview] = useState<Draft | null>(null);
+  const [zoneKey, setZoneKey] = useState("");
+  const [rate, setRate] = useState<DeliveryZone>();
+  const chat = useRef<(() => Draft | null) | null>(null);
+  const instructions = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const sync = () => {
       try {
         const key = localStorage.getItem("cg-zone");
         const z = deliveryZones.find((z) => z.id === key);
+        setZoneKey(key || "");
         setZone(key === "other" ? localStorage.getItem("cg-zone-town") || "" : z?.district || z?.city || "");
       } catch {}
     };
@@ -79,11 +76,58 @@ export function Storefront({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     setSearch("");
-    chat.current?.close();
+    preview(null);
   }, [path]);
+  // Outside checkout, only fetch a rate for a shopper who already chose
+  // a destination. A stale or unavailable rate should invite a quote.
+  const readRate = Boolean(
+    zoneKey && count && path !== "/cart" && !path.startsWith("/admin") && path !== "/rider",
+  );
+  useEffect(() => {
+    setRate(undefined);
+    if (!readRate) return;
+    const controller = new AbortController();
+    fetch("/api/delivery", { cache: "no-store", signal: controller.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (controller.signal.aborted || data?.source === "fallback") return;
+        const live = data?.zones?.find((z: DeliveryZone) => z.active && z.id === zoneKey);
+        if (live) {
+          setRate(live);
+          if (zoneKey !== "other") setZone(live.district || live.city);
+        }
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [zoneKey, readRate]);
   if (path.startsWith("/admin") || path === "/rider") return <>{children}</>;
-  const ask = (quote: boolean) =>
-    draftUrl(settings, { so, quote, items, destination: placeName(zone, so) });
+  function openChat() {
+    const selected = chat.current?.();
+    if (selected) {
+      preview(selected);
+      return;
+    }
+    const fee = zoneKey && items.length ? (rate?.id === zoneKey ? rate.fee : null) : undefined;
+    const stock = new Map(products.map((p) => [p.id, p]));
+    const lines = items.map((item) => {
+      const p = source === "supabase" && stock.get(item.id);
+      return p ? { ...item, name: p.name_en, nameSo: p.name_so, price: p.price, image: p.image } : item;
+    });
+    const needsQuote =
+      !lines.length ||
+      fee === null ||
+      lines.some(
+        (item) =>
+          item.price <= 0 || (source === "supabase" && (stock.get(item.id)?.stock ?? 0) < item.quantity),
+      );
+    preview({
+      so,
+      quote: needsQuote,
+      items: lines,
+      fee,
+      destination: items.length ? placeName(zone, so) : "",
+    });
+  }
   const lang = (
     <button
       className="cg-lang"
@@ -95,7 +139,7 @@ export function Storefront({ children }: { children: ReactNode }) {
     </button>
   );
   const contact = (
-    <button className="cg-contact" onClick={() => chat.current?.showModal()}>
+    <button className="cg-contact" aria-haspopup="dialog" onClick={openChat}>
       <WhatsAppIcon size={21} />
       WhatsApp
     </button>
@@ -183,7 +227,11 @@ export function Storefront({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
-      <main className="cg-main">{children}</main>
+      <ChatSource.Provider value={chat}>
+        <DraftPreview.Provider value={preview}>
+          <main className="cg-main">{children}</main>
+        </DraftPreview.Provider>
+      </ChatSource.Provider>
       <footer className="cg-footer" data-checkout={path === "/cart"}>
         <div className="cg-width">
           <section>
@@ -240,7 +288,7 @@ export function Storefront({ children }: { children: ReactNode }) {
           <LayoutGrid />
           {so ? "Dukaan" : "Shop"}
         </Link>
-        <button aria-haspopup="dialog" onClick={() => chat.current?.showModal()}>
+        <button aria-haspopup="dialog" onClick={openChat}>
           <WhatsAppIcon />
           WhatsApp
         </button>
@@ -249,35 +297,7 @@ export function Storefront({ children }: { children: ReactNode }) {
           {so ? "Dambiil" : "Cart"}
         </Link>
       </nav>
-      <dialog
-        className="cg-dialog"
-        ref={chat}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) chat.current?.close();
-        }}
-      >
-        <div>
-          <button aria-label={so ? "Xidh" : "Close"} onClick={() => chat.current?.close()}>
-            <X size={20} />
-          </button>
-          <WhatsAppIcon size={35} />
-          <h2>WhatsApp</h2>
-          <p>
-            {so ? "La hadal Carwo Gobsan" : "Chat with Carwo Gobsan"} ·{" "}
-            {settings.whatsapp && settings.whatsapp !== "252633800999"
-              ? settings.whatsapp
-              : "+252 63 3800999"}
-          </p>
-          <a target="_blank" rel="noreferrer" href={ask(false)} onClick={() => chat.current?.close()}>
-            {so ? "Dalbo" : "Order on WhatsApp"}
-            <ArrowRight size={18} />
-          </a>
-          <a target="_blank" rel="noreferrer" href={ask(true)} onClick={() => chat.current?.close()}>
-            {so ? "Weydii qiimaha" : "Request a quote"}
-            <ArrowRight size={18} />
-          </a>
-        </div>
-      </dialog>
+      {draft && <ChatSheet draft={draft} settings={settings} dismiss={() => preview(null)} />}
       <dialog className="cg-dialog" ref={instructions}>
         <div>
           <button aria-label={so ? "Xidh" : "Close"} onClick={() => instructions.current?.close()}>

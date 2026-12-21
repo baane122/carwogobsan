@@ -17,7 +17,7 @@
 .add,
 .inCart,
 .delivery,
-.contact a {
+.contact button {
   display: flex;
   align-items: center;
 }
@@ -178,7 +178,8 @@
 .contact {
   margin-top: 12px;
 }
-.contact a {
+.contact button {
+  width: 100%;
   justify-content: center;
   gap: 8px;
   min-height: 48px;
@@ -187,11 +188,11 @@
   font-size: 14px;
   font-weight: 640;
 }
-.contact a:first-child {
+.contact button:first-child {
   background: #e9f7ef;
   font-size: 15px;
 }
-.contact a:hover {
+.contact button:hover {
   background: #dbf1e3;
 }
 .delivery {
@@ -375,11 +376,11 @@
   border-radius: 14px;
   margin-top: 9px;
 }
-.contact a:first-child {
+.contact button:first-child {
   border: 1px solid #cde7d8;
   background: #f5fbf7;
 }
-.contact a:hover {
+.contact button:hover {
   background: #e5f5ea;
 }
 .delivery {
