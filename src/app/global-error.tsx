@@ -11,14 +11,16 @@ import Link from "next/link";
 const errorTranslations = {
   en: {
     errorTitle: "Critical Error",
-    errorDescription: "We apologize for the inconvenience. A critical error occurred. Please try again or return to the home page.",
+    errorDescription:
+      "We apologize for the inconvenience. A critical error occurred. Please try again or return to the home page.",
     tryAgain: "Try Again",
     goHome: "Go Home",
     errorCode: "Error Code",
   },
   so: {
     errorTitle: "Khalad Muhiim ah",
-    errorDescription: "Waan ka xumahay dhibaatada. Khalad muhiim ah ayaa dhacay. Fadlan isku day mar kale ama ku noqo bogga hore.",
+    errorDescription:
+      "Waan ka xumahay dhibaatada. Khalad muhiim ah ayaa dhacay. Fadlan isku day mar kale ama ku noqo bogga hore.",
     tryAgain: "Isku Day Mar Kale",
     goHome: "Ku Noqo Bogga Hore",
     errorCode: "Koodhka Khaladka",
@@ -39,7 +41,7 @@ export default function GlobalError({
   // Try to detect language from localStorage or default to English
   const getLanguage = (): "en" | "so" => {
     if (typeof window !== "undefined") {
-      const stored = localStorage.getItem("carwo-language");
+      const stored = localStorage.getItem("cg-lang");
       if (stored === "so" || stored === "en") return stored;
       // Check document lang attribute
       if (document.documentElement.lang === "so") return "so";
@@ -52,11 +54,6 @@ export default function GlobalError({
 
   return (
     <html lang={lang}>
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-      </head>
       <body className="min-h-screen bg-[#F9F9F9] flex items-center justify-center p-4 font-sans">
         <div className="max-w-md w-full text-center animate-fadeIn">
           {/* Error Icon */}
@@ -70,9 +67,7 @@ export default function GlobalError({
           </h1>
 
           {/* Error Description */}
-          <p className="text-[#666666] mb-6 leading-relaxed">
-            {t.errorDescription}
-          </p>
+          <p className="text-[#666666] mb-6 leading-relaxed">{t.errorDescription}</p>
 
           {/* Error Code (if available) */}
           {error.digest && (
@@ -104,9 +99,7 @@ export default function GlobalError({
             <p className="text-sm font-semibold text-[#111111] font-[family-name:var(--font-montserrat)]">
               CARWO GOBSAN
             </p>
-            <p className="text-xs text-[#999999] mt-1">
-              Premium E-Commerce in Hargeisa
-            </p>
+            <p className="text-xs text-[#999999] mt-1">Premium E-Commerce in Hargeisa</p>
           </div>
         </div>
       </body>

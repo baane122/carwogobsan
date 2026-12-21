@@ -1,0 +1,6 @@
+# Supabase CLI connection metadata stays local.
+.temp/
+.branches/
+.env
+.env.*
+!.env.example

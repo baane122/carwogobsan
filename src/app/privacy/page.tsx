@@ -1,64 +1,116 @@
-import { Metadata } from "next";
+"use client";
 
-export const metadata: Metadata = {
-  title: "Privacy Policy | CARWO GOBSAN",
-  description: "Privacy policy for CARWO GOBSAN e-commerce platform",
-};
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { useLanguage } from "@/components/language-context";
+import { whatsappLink } from "@/lib/delivery";
+import { useShop } from "@/lib/shop";
+import s from "../info.module.css";
 
 export default function PrivacyPage() {
+  const so = useLanguage().language === "so";
+  const { settings } = useShop();
+  const sections = so
+    ? [
+        [
+          "Macluumaadka dalabka",
+          "Waxaan kaydinnaa magacaaga, telefoonkaaga, alaabta aad dalbatay, cinwaanka keenista iyo farriimaha aad ku darto dalabka. Waxaan u isticmaalnaa diyaarinta dalabka, keenista iyo caawintaada. Xogtaada ma iibinno.",
+        ],
+        [
+          "Lacag bixinta",
+          "Waxaan kaydinnaa habka lacag bixinta, xaaladdeeda iyo tixraaca aad bixiso si aan u hubinno in lacagtu na soo gaadhay. Ha noo soo dirin lambarkaaga sirta ah ee PIN ama koodhka xaqiijinta.",
+        ],
+        [
+          "Goobta iyo la socodka dalabka",
+          "Haddii aad rabto, khariidadda ku calaamadee goobta alaabta laguugu keenayo. Qofka alaabta kuu wada wuu arki karaa goobtaas. Marka uu oggolaado in lala socdo halka uu marayo, qofka haysta xidhiidhka raadraacu waxa uu arki karaa goobtii u dambaysay. Xidhiidhkaas cid kale ha la wadaagin. Marka dalabka la gaadhsiiyo ama la joojiyo, calaamadda iyo goobta qofka keenaya ayaa laga saaraa diiwaanka raadraaca.",
+        ],
+        [
+          "Xogta ku jirta qalabkaaga",
+          "Biraawsarkaagu waxa uu kaydin karaa dambiisha, alaabta aad kaydsatay, luqadda, aagga keenista iyo xidhiidhada raadraaca. Xidhiidhada waxaad ka saari kartaa bogga raadraaca. Haddii aad nadiifiso xogta boggan ee biraawsarka, xogtaas qalabkaaga waa laga tirtirayaa, balse dalabkii aad dirtay wuu jirayaa.",
+        ],
+        [
+          "Adeegyada kale",
+          "Supabase ayaa kaydiya dalabyada. Khariidadaha OpenStreetMap waxay adeeg bixiyaha tusin karaan cinwaankaaga IP iyo aagga aad eegayso. Haddii aad furto WhatsApp, Facebook ama Google Maps, waxa khuseeya siyaasadda asturnaanta ee adeeggaas.",
+        ],
+        [
+          "Codsiyadaada",
+          "Waxaad nagala soo xidhiidhi kartaa WhatsApp si aad u codsato sixidda ama tirtiridda xogtaada iyo akoonkaaga haddii aad leedahay.",
+        ],
+      ]
+    : [
+        [
+          "Your order",
+          "We store your name, phone number, items, delivery address and any notes you add. We use these details to prepare your order, coordinate delivery and help you with questions. We do not sell your information.",
+        ],
+        [
+          "Payment records",
+          "We record the payment method, status and any transfer reference you provide so staff can check your payment. Never send us your wallet PIN or a one-time code.",
+        ],
+        [
+          "Delivery location and tracking",
+          "Adding a drop-off pin is optional. The assigned rider can see it. When the rider chooses to share their location, anyone with the tracking link can see the latest position and the drop-off pin. Keep that link private. The tracking record, including both locations, is removed when the order is delivered or cancelled.",
+        ],
+        [
+          "On your device",
+          "Your browser can remember your cart, saved items, language, delivery area and tracking links. You can remove saved links from the tracking page. Clearing site data in your browser removes local records without cancelling orders already sent to the shop.",
+        ],
+        [
+          "Other services",
+          "We store orders with Supabase. Loading map tiles from OpenStreetMap can reveal your IP address and the map area you view to its provider. If you open WhatsApp, Facebook or Google Maps, that service’s privacy policy applies.",
+        ],
+        [
+          "Your requests",
+          "Contact us on WhatsApp at any time to request a correction or deletion of your information and any associated account.",
+        ],
+      ];
   return (
-    <div className="min-h-screen bg-[#F9F9F9]">
-      <div className="container mx-auto px-4 py-16 max-w-3xl">
-        <h1 className="text-4xl font-bold text-[#111111] mb-8 text-center">
-          Privacy Policy
-        </h1>
-        <p className="text-[#666666] text-center mb-12">Siyaasadda Qarsoonida</p>
-
-        <div className="bg-white rounded-2xl border border-[#E5E5E5] p-8 space-y-8">
-          <section>
-            <h2 className="text-xl font-semibold text-[#111111] mb-3">1. Information We Collect</h2>
-            <p className="text-[#666666]">
-              We collect your name, phone number, and delivery address to process orders. 
-              Payment information is handled securely and never stored on our servers.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-semibold text-[#111111] mb-3">2. How We Use Your Data</h2>
-            <p className="text-[#666666]">
-              Your information is used solely for order fulfillment, delivery coordination, 
-              and customer support. We do not sell or share your data with third parties.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-semibold text-[#111111] mb-3">3. Data Security</h2>
-            <p className="text-[#666666]">
-              We implement industry-standard security measures to protect your personal 
-              information. All communications are encrypted where possible.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-semibold text-[#111111] mb-3">4. Your Rights</h2>
-            <p className="text-[#666666]">
-              You may request deletion of your account and associated data at any time 
-              by contacting us via WhatsApp.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-semibold text-[#111111] mb-3">5. Contact</h2>
-            <p className="text-[#666666]">
-              For privacy-related questions, contact us via WhatsApp at{" "}
-              <a href="https://wa.me/252633800999" className="text-[#E60000] hover:underline">
-                +252 63 3800999
-              </a>
-              .
-            </p>
-          </section>
+    <div className={"cg-width " + s.page}>
+      <article className={s.document}>
+        <header>
+          <p className={s.kicker}>Carwo Gobsan</p>
+          <h1>
+            {so ? (
+              <>
+                Siyaasadda <em>asturnaanta.</em>
+              </>
+            ) : (
+              <>
+                Your <em>privacy.</em>
+              </>
+            )}
+          </h1>
+          <Link href="/track" className={s.lineLink}>
+            {so ? "La soco dalabka" : "Manage tracking links"}
+            <ArrowRight size={17} />
+          </Link>
+          <Link href="/terms" className={s.lineLink}>
+            {so ? "Shuruudaha dukaanka" : "Shopping terms"}
+            <ArrowRight size={17} />
+          </Link>
+        </header>
+        <div>
+          {sections.map(([title, copy]) => (
+            <section key={title}>
+              <h2>{title}</h2>
+              <p>{copy}</p>
+            </section>
+          ))}
+          <a
+            href={whatsappLink(
+              so
+                ? "Salaan Carwo Gobsan, waxaan su’aal ka qabaa xogtayda."
+                : "Hi Carwo Gobsan, I have a question about my personal information.",
+              settings.whatsapp,
+            )}
+            className={s.primary}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {so ? "Nagala hadal xogtaada" : "Contact us about your data"}
+            <ArrowRight size={18} />
+          </a>
         </div>
-      </div>
+      </article>
     </div>
   );
 }

@@ -1,36 +1,19 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Carwo Gobsan
 
-## Getting Started
+An English and Somali Next.js storefront and staff dashboard for a kitchenware shop in Hargeisa. The storefront, order APIs, tracking pages and Mission Control share one deployment. Run it with a Next.js server so authentication, checkout and tracking work.
 
-First, run the development server:
+## Development
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+Use Node 22.18 or later. Run `npm ci`, copy `.env.local.example` to `.env.local`, and fill in the project settings. Run `npm run dev` or `npm run build && npm start`. Keep the Supabase service key, tracking secret and provider secrets on the server. Store the CLI access token separately from the app environment.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Operations
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- See [Supabase setup](supabase/README.md) for migration and administrator access. Signing up alone does not grant staff access.
+- Manage inventory, published prices, categories, orders, destinations, home page content and health checks at `/admin`. The health report requires a signed-in staff account.
+- The original browser-based admin did not share data between devices. If legacy records are present in the same browser profile, staff can export a local copy from Settings for reconciliation. The database import includes the repository catalog and the additional Facebook offers. It excludes unrelated example users and orders.
+- Review active inventory and prices before confirming orders. [Facebook sources](supabase/facebook-sources.md) record advertised prices. Product illustrations are representative. Each Facebook offer starts with one reservation until the store enters its stock count. Unmatched original listings are held inactive.
+- A delivery fee of zero means free delivery. An empty fee requests a quote. Staff enter the fee before confirming a quoted order. Confirm acceptance with the customer.
+- Cash, ZAAD and eDahab are collected at handoff by default. Only enter verified payment numbers in Settings. When a number is set, confirm the receipt in the actual merchant account before marking it paid. The store phone is not used as a payment account.
+- Hosted Stripe checkout is optional and disabled by default. Before enabling it, configure provider credentials and a signing secret for `/api/payments/webhook` with `checkout.session.completed` and `checkout.session.expired`. Verify test-mode events in a separate test environment.
+- In Orders, open a delivery, issue a private rider link and provide it only to that rider. The rider must opt in and keep the page open for updates. A separate customer link is available from the receipt or dashboard. Do not forward it publicly. Stop or revoke location sharing after use. Reassigning a rider revokes the old link. Tracking coordinates are removed on delivery or cancellation.
+- Check `/manifest.webmanifest` and `/sw.js` after releases. The service worker excludes account, order and location data. Increment the cache name when replacing static assets.

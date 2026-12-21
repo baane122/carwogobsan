@@ -1,94 +1,50 @@
-/**
- * CARWO GOBSAN - Unified Data API
- * Fetches from Insforge backend with fallback to static data
- */
+import "server-only";
+import { categories as backupCategories, products as backupProducts, type Product } from "./data";
+import { rest, rows } from "./server/supabase";
 
-import {
-  fetchCategories as fetchCategoriesFromApi,
-  fetchProducts as fetchProductsFromApi,
-  fetchFeaturedProducts as fetchFeaturedProductsFromApi,
-  fetchProductById as fetchProductByIdFromApi,
-} from "./insforge";
-import { products as staticProducts, categories as staticCategories } from "./data";
-import type { Product, Category } from "./insforge";
+type Category = (typeof backupCategories)[number];
 
-// Helper to enrich API products with static data fields (rating, reviewCount, originalPrice)
-function enrichProduct(apiProduct: Product): Product {
-  const staticProduct = staticProducts.find((p) => p.id === apiProduct.id);
-  if (staticProduct) {
+const categoryQuery = "cg_categories?order=created_at.asc,id.asc";
+
+export async function getCatalog(token?: string) {
+  try {
+    const [products, categories] = await Promise.all([
+      rows<Product>("cg_products?order=created_at.desc,id.asc" + (token ? "" : "&active=eq.true"), token),
+      rows<Category>(categoryQuery, token),
+    ]);
+    return { products, categories, source: "supabase" as const };
+  } catch (error) {
+    // An empty live catalog is intentional. Use the bundled catalog only on an outage.
+    if (token) throw error;
     return {
-      ...apiProduct,
-      rating: staticProduct.rating,
-      reviewCount: staticProduct.reviewCount,
-      originalPrice: staticProduct.originalPrice,
+      products: backupProducts.filter(product => product.active),
+      categories: backupCategories,
+      source: "catalog" as const,
     };
   }
-  return apiProduct;
 }
 
-// ===== CATEGORIES =====
-export async function getCategories(): Promise<Category[]> {
+export async function getCategoryIndex(token?: string) {
   try {
-    const apiCategories = await fetchCategoriesFromApi();
-    if (apiCategories && apiCategories.length > 0) {
-      return apiCategories;
-    }
+    return { categories: await rows<Category>(categoryQuery, token), source: "supabase" as const };
   } catch (error) {
-    console.warn("[API] Failed to fetch categories from backend, using static data:", error);
+    if (token) throw error;
+    return { categories: backupCategories, source: "catalog" as const };
   }
-  return staticCategories;
 }
 
-// ===== PRODUCTS =====
-export async function getProducts(): Promise<Product[]> {
+export async function getCategories() { return (await getCategoryIndex()).categories; }
+export async function getProducts() { return (await getCatalog()).products; }
+export async function getFeaturedProducts() { return (await getProducts()).filter(p => p.featured); }
+export async function getProductById(id: string) {
+  if (!/^[a-zA-Z0-9_-]{1,150}$/.test(id)) return null;
   try {
-    const apiProducts = await fetchProductsFromApi();
-    if (apiProducts && apiProducts.length > 0) {
-      return apiProducts.map(enrichProduct);
-    }
-  } catch (error) {
-    console.warn("[API] Failed to fetch products from backend, using static data:", error);
+    const data = await rest<Product[]>("cg_products?active=eq.true&limit=1&id=eq." + id);
+    return data[0] ?? null;
+  } catch {
+    return backupProducts.find(p => p.active && p.id === id) ?? null;
   }
-  return staticProducts;
 }
-
-// ===== FEATURED PRODUCTS =====
-export async function getFeaturedProducts(): Promise<Product[]> {
-  try {
-    const apiProducts = await fetchFeaturedProductsFromApi();
-    if (apiProducts && apiProducts.length > 0) {
-      return apiProducts.map(enrichProduct);
-    }
-  } catch (error) {
-    console.warn("[API] Failed to fetch featured products from backend, using static data:", error);
-  }
-  return staticProducts.filter((p) => p.featured);
-}
-
-// ===== PRODUCT BY ID =====
-export async function getProductById(id: string): Promise<Product | null> {
-  try {
-    const apiProduct = await fetchProductByIdFromApi(id);
-    if (apiProduct) {
-      return enrichProduct(apiProduct);
-    }
-  } catch (error) {
-    console.warn("[API] Failed to fetch product from backend, using static data:", error);
-  }
-  return staticProducts.find((p) => p.id === id) || null;
-}
-
-// ===== PRODUCTS BY CATEGORY =====
-export async function getProductsByCategory(categoryId: string): Promise<Product[]> {
-  try {
-    const apiProducts = await fetchProductsFromApi();
-    if (apiProducts && apiProducts.length > 0) {
-      return apiProducts
-        .filter((p) => p.category_id === categoryId)
-        .map(enrichProduct);
-    }
-  } catch (error) {
-    console.warn("[API] Failed to fetch products by category from backend, using static data:", error);
-  }
-  return staticProducts.filter((p) => p.category_id === categoryId);
+export async function getProductsByCategory(categoryId: string) {
+  return (await getProducts()).filter(p => p.category_id === categoryId);
 }

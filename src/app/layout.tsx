@@ -1,57 +1,43 @@
 import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/fraunces";
+import "@fontsource-variable/fraunces/wght-italic.css";
 import "./globals.css";
 import { LanguageProvider } from "@/components/language-context";
-import { Navbar } from "@/components/navbar";
-import { Footer } from "@/components/footer";
-import { WhatsAppFAB } from "@/components/whatsapp-fab";
+import { ShopProvider } from "@/lib/shop";
+import { Storefront } from "@/components/storefront";
+import { categories, products } from "@/lib/data";
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 5,
-  themeColor: "#E60000",
+  viewportFit: "cover",
+  themeColor: "#ffffff",
 };
-
 export const metadata: Metadata = {
-  title: "CARWO GOBSAN | Premium E-Commerce in Hargeisa",
+  metadataBase: new URL("https://carwogobsan.com"),
+  title: "Carwo Gobsan | Kitchenware in Hargeisa",
   description:
-    "Shop the best electronics, home appliances, and lifestyle products in Hargeisa. Free delivery, quality guaranteed, cash on delivery.",
-  keywords: [
-    "Hargeisa",
-    "Somaliland",
-    "electronics",
-    "shopping",
-    "e-commerce",
-    "CARWO GOBSAN",
-  ],
+    "Shop cookware, tea sets, glassware and tableware from Suuqa Hadhwanaag Mall, Hargeisa. Check delivery across Somaliland.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Carwo Gobsan", statusBarStyle: "default" },
+  icons: { icon: "/icons/32.png", apple: "/icons/180.png" },
   openGraph: {
-    title: "CARWO GOBSAN",
-    description: "Premium E-Commerce in Hargeisa",
+    title: "Carwo Gobsan",
+    description: "Kitchenware and tableware from Hargeisa",
+    images: ["/images/shop/collection.webp"],
     type: "website",
   },
 };
-
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <head>
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-      </head>
-      <body className="min-h-screen flex flex-col font-sans">
+      <body>
         <LanguageProvider>
-          <Navbar />
-          <main className="flex-1 pb-16 md:pb-0">{children}</main>
-          <Footer />
-          <WhatsAppFAB />
+          <ShopProvider initial={{ categories, products: products.filter((p) => p.active) }}>
+            <Storefront>{children}</Storefront>
+          </ShopProvider>
         </LanguageProvider>
       </body>
     </html>

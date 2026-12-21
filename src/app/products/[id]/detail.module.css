@@ -1,0 +1,286 @@
+.page {
+  width: min(100% - clamp(32px, 8vw, 88px), 1120px);
+  margin: auto;
+  padding: 10px 0 42px;
+  color: #151515;
+}
+.page :is(a, button):focus-visible {
+  outline: 2px solid #e60000;
+  outline-offset: 2px;
+}
+.trail,
+.trail a,
+.trail button,
+.info,
+.purchase,
+.stepper,
+.add,
+.inCart,
+.delivery,
+.contact a {
+  display: flex;
+  align-items: center;
+}
+.trail {
+  color: #717171;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 560;
+  margin-bottom: 10px;
+}
+.trail a,
+.trail button {
+  min-height: 44px;
+  gap: 4px;
+  color: #212121;
+}
+.trail button {
+  width: 44px;
+  margin-left: auto;
+  justify-content: center;
+}
+.status {
+  margin-bottom: 8px;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.stage,
+.loading {
+  display: block;
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  margin-inline: auto;
+  aspect-ratio: 1;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #f4f3f0;
+  align-self: start;
+}
+.loading {
+  aspect-ratio: 3;
+}
+.expand {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: zoom-in;
+}
+.expand > svg,
+.expand > span {
+  position: absolute;
+  bottom: 14px;
+  padding: 8px;
+  background: rgb(255 255 255 / 0.95);
+  border-radius: 20px;
+}
+.expand > svg {
+  right: 14px;
+  width: 34px;
+  height: 34px;
+}
+.expand > span {
+  left: 14px;
+  padding: 5px 11px;
+  font-size: 11px;
+  font-weight: 560;
+}
+.stage > button:last-child {
+  right: 8px;
+  top: 8px;
+}
+.details h1 {
+  font-size: clamp(1.72rem, 3vw, 2.75rem);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+.info {
+  margin-top: 11px;
+  gap: 15px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.info strong {
+  font-weight: 730;
+  font-size: clamp(1.35rem, 2vw, 1.7rem);
+  letter-spacing: -0.038em;
+}
+.info span {
+  color: #62594b;
+  font-size: 13px;
+  font-weight: 560;
+}
+.purchase {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 11px;
+  margin-top: 22px;
+}
+.stepper {
+  border-radius: 15px;
+  background: #f4f3f1;
+  height: 100%;
+}
+.stepper button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  min-height: 50px;
+}
+.stepper output {
+  text-align: center;
+  min-width: 22px;
+  font-size: 16px;
+  font-weight: 650;
+}
+.stepper button:disabled {
+  opacity: 0.38;
+}
+.add {
+  justify-content: center;
+  min-height: 52px;
+  border-radius: 15px;
+  padding: 10px;
+  background: #e60000;
+  color: #fff;
+  gap: 8px;
+  font-weight: 660;
+  font-size: 15px;
+  flex-wrap: wrap;
+  transition: transform 0.18s ease;
+}
+.add:disabled {
+  background: #575757;
+}
+.add:not(:disabled):active {
+  transform: scale(0.98);
+}
+.add span {
+  border-left: 1px solid #fff7;
+  padding-left: 9px;
+}
+.inCart {
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 640;
+}
+.contact {
+  margin-top: 12px;
+}
+.contact a {
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  border-radius: 14px;
+  color: #12633f;
+  font-size: 14px;
+  font-weight: 640;
+}
+.contact a:first-child {
+  background: #e9f7ef;
+  font-size: 15px;
+}
+.contact a:hover {
+  background: #dbf1e3;
+}
+.delivery {
+  gap: 12px;
+  border-block: 1px solid #e8e5e2;
+  padding: 18px 0;
+  margin-top: 10px;
+  font-size: 15px;
+  font-weight: 620;
+}
+.delivery svg:last-child {
+  margin-left: auto;
+}
+.copy {
+  margin-top: 22px;
+}
+.copy h2 {
+  font-size: 17px;
+  font-weight: 660;
+  letter-spacing: -0.02em;
+}
+.copy p {
+  margin-top: 7px;
+  font-size: 15px;
+  line-height: 1.68;
+  color: #575757;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.related {
+  margin-top: clamp(32px, 6vw, 72px);
+}
+.related h2 {
+  font-size: clamp(20px, 2.3vw, 28px);
+}
+.zoom {
+  width: min(96vw, 88dvh, 1000px);
+  aspect-ratio: 1;
+  background: #f4f3f0;
+  position: fixed;
+  margin: auto;
+  inset: 0;
+  max-width: none;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 18px;
+}
+.zoom::backdrop {
+  background: #000b;
+}
+.zoom button {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: #fff;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.zoom img {
+  object-fit: contain;
+}
+@media (max-width: 380px) {
+  .add span {
+    display: none;
+  }
+}
+@media (min-width: 640px) {
+  .related .cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 760px) {
+  .page {
+    padding-top: 18px;
+  }
+  .trail {
+    margin-bottom: 18px;
+  }
+  .split {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    gap: clamp(28px, 6vw, 80px);
+  }
+  .details {
+    padding-top: 8px;
+  }
+  .purchase {
+    margin-top: 30px;
+  }
+}
