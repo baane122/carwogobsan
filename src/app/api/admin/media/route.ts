@@ -2,7 +2,7 @@ import { admin, endpoint, json, projectUrl, rows, supabase } from "@/lib/server/
 
 export const dynamic = "force-dynamic";
 type Stored = { name: string; created_at: string };
-type Entry = { image: string; name_en: string; name_so: string };
+type Entry = { image: string; gallery?: string[]; name_en: string; name_so: string };
 
 async function uploads(token: string) {
   const result: Stored[] = [];
@@ -22,7 +22,7 @@ export const GET = endpoint(async (request) => {
   const token = await admin(request);
   const [files, products, categories] = await Promise.all([
     uploads(token).catch(() => null),
-    rows<Entry>("cg_products?select=name_en,name_so,image&active=eq.true&order=id.asc", token),
+    rows<Entry>("cg_products?select=name_en,name_so,image,gallery&active=eq.true&order=id.asc", token),
     rows<Entry>("cg_categories?select=name_en,name_so,image&order=id.asc", token),
   ]);
   const assets = new Map<string, { url: string; name: string; tag: string; search: string }>();
@@ -47,14 +47,19 @@ export const GET = endpoint(async (request) => {
     assets.set(url, { url, name, tag: "Campaigns", search: key });
   }
   for (const entry of [...products, ...categories]) {
-    if (!/^(\/images\/|https:\/\/)/.test(entry.image)) continue;
-    const existing = assets.get(entry.image);
-    assets.set(entry.image, {
-      url: entry.image,
-      name: existing?.tag === "Catalog" ? existing.name : entry.name_en,
-      tag: existing?.tag || "Catalog",
-      search: [existing?.search, entry.name_en, entry.name_so].join(" "),
-    });
+    const photos = [entry.image, ...(entry.gallery ?? [])];
+    for (let index = 0; index < photos.length; index++) {
+      const url = photos[index];
+      if (!/^(\/images\/|https:\/\/)/i.test(url)) continue;
+      const existing = assets.get(url);
+      const label = entry.name_en + (index ? " · Photo " + (index + 1) : "");
+      assets.set(url, {
+        url,
+        name: existing?.tag === "Catalog" ? existing.name : label,
+        tag: existing?.tag || "Catalog",
+        search: [existing?.search, entry.name_en, entry.name_so].join(" "),
+      });
+    }
   }
   return json({
     images: Array.from(assets.values()),

@@ -36,7 +36,7 @@ export function downloadTemplate() {
     "xl/worksheets/sheet1.xml": strToU8(
       '<worksheet xmlns="' +
         sheets +
-        '"><cols><col min="1" max="10" width="21" customWidth="1"/></cols><sheetData><row r="1">' +
+        '"><cols><col min="1" max="11" width="21" customWidth="1"/></cols><sheetData><row r="1">' +
         headings +
         "</row></sheetData></worksheet>",
     ),

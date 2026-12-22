@@ -2,21 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
-import {
-  ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-  Expand,
-  Minus,
-  Plus,
-  Share2,
-  ShoppingBag,
-  X,
-} from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, ChevronLeft, ChevronRight, Minus, Plus, Share2, ShoppingBag } from "lucide-react";
 import { useLanguage } from "@/components/language-context";
 import { ProductCard } from "@/components/product-card";
-import { displayName, price, ProductPhoto, SaveButton } from "@/components/catalog/product";
+import { displayName, price } from "@/components/catalog/product";
 import type { Product } from "@/lib/data";
 import { useShop } from "@/lib/shop";
 import { useDraftPreview, useWhatsAppSource } from "@/components/chat-context";
@@ -24,6 +14,7 @@ import { WhatsAppIcon } from "@/components/storefront";
 import { useCartStore } from "@/lib/store";
 import grid from "@/components/catalog/catalog.module.css";
 import s from "./detail.module.css";
+import ProductGallery from "./ProductGallery";
 
 export default function ProductClient({ id, initial }: { id: string; initial: Product | null }) {
   const { language } = useLanguage();
@@ -31,7 +22,6 @@ export default function ProductClient({ id, initial }: { id: string; initial: Pr
   const { products, busy, categories, add, source } = useShop();
   const [selected, setSelected] = useState(1);
   const [shareStatus, setShareStatus] = useState("");
-  const zoom = useRef<HTMLDialogElement>(null);
   const inCart = useCartStore((state) => state.items.find((item) => item.id === id)?.quantity || 0);
   const product =
     ((busy || source === "catalog") && initial) || products.find((p) => p.id === id && p.active);
@@ -81,7 +71,6 @@ export default function ProductClient({ id, initial }: { id: string; initial: Pr
   const categoryName = category ? displayName(category, so) : product.category;
   const href = category ? `/products?category=${encodeURIComponent(category.slug)}` : "/products";
   const name = displayName(product, so);
-  const photoNote = product.image?.startsWith("/images/shop/");
   const description = (so && product.description_so) || product.description_en;
   const related = products
     .filter((p) => p.id !== id && p.category_id === product.category_id && p.active)
@@ -122,18 +111,7 @@ export default function ProductClient({ id, initial }: { id: string; initial: Pr
         </p>
       )}
       <div className={s.split}>
-        <div className={s.stage}>
-          <button
-            className={s.expand}
-            aria-label={so ? "Weynee sawirka" : "View larger photo"}
-            onClick={() => zoom.current?.showModal()}
-          >
-            <ProductPhoto product={product} large />
-            {photoNote && <span>{so ? "Sawir tusaale ah" : "Illustrative photo"}</span>}
-            <Expand size={18} />
-          </button>
-          <SaveButton product={product} />
-        </div>
+        <ProductGallery key={id} product={product} name={name} so={so} />
 
         <div className={s.details}>
           <h1>{name}</h1>
@@ -243,13 +221,6 @@ export default function ProductClient({ id, initial }: { id: string; initial: Pr
           </div>
         </section>
       )}
-
-      <dialog ref={zoom} aria-label={name} className={s.zoom} onClick={() => zoom.current?.close()}>
-        <ProductPhoto product={product} />
-        <button aria-label={so ? "Xidh" : "Close"}>
-          <X />
-        </button>
-      </dialog>
     </section>
   );
 }

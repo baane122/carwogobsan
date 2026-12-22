@@ -64,6 +64,7 @@ function download(items: Product[], catalog: Catalog) {
       "originalPrice",
       "active",
       "featured",
+      "gallery",
     ],
   ];
   for (const p of items) {
@@ -81,6 +82,7 @@ function download(items: Product[], catalog: Catalog) {
       p.originalPrice || null,
       p.active,
       p.featured,
+      JSON.stringify(p.gallery ?? []),
     ]);
   }
   const csv = lines
@@ -153,10 +155,7 @@ function Bulk({
       )}
       {changed.map((item) => (
         <div key={item.id} className={s.preview}>
-          <span
-            className="a-thumb"
-            style={{ backgroundImage: "url(" + JSON.stringify(item.image) + ")" }}
-          />
+          <span className="a-thumb" style={{ backgroundImage: "url(" + JSON.stringify(item.image) + ")" }} />
           <div>
             <strong>{item.name_en}</strong>
             <small>
@@ -388,10 +387,7 @@ export default function ProductsPage() {
                 <button
                   disabled={!rows.length}
                   onClick={() =>
-                    download(
-                      picked.length ? picked : rows.filter((r): r is Product => "stock" in r),
-                      catalog,
-                    )
+                    download(picked.length ? picked : rows.filter((r): r is Product => "stock" in r), catalog)
                   }
                 >
                   <Download size={16} />
@@ -420,9 +416,7 @@ export default function ProductsPage() {
               const p = "stock" in row ? row : null;
               const open = () =>
                 setEdit(
-                  "stock" in row
-                    ? { mode: "product", product: row }
-                    : { mode: "category", category: row },
+                  "stock" in row ? { mode: "product", product: row } : { mode: "category", category: row },
                 );
               return (
                 <div key={row.id} className={s.row} data-picked={selected.includes(row.id)}>
@@ -433,9 +427,7 @@ export default function ProductsPage() {
                       checked={selected.includes(row.id)}
                       onChange={(e) =>
                         setSelected(
-                          e.target.checked
-                            ? [...selected, row.id]
-                            : selected.filter((id) => id !== row.id),
+                          e.target.checked ? [...selected, row.id] : selected.filter((id) => id !== row.id),
                         )
                       }
                     />
@@ -451,6 +443,7 @@ export default function ProductsPage() {
                       </strong>
                       <small>
                         {p ? categories.find((c) => c.id === p.category_id)?.name_en : row.name_so}
+                        {!!p?.gallery?.length && <span> · {p.gallery.length + 1} photos</span>}
                         {p && <span className="a-small-only">{p.active ? " · Live" : " · Hidden"}</span>}
                       </small>
                     </span>
@@ -468,9 +461,7 @@ export default function ProductsPage() {
                       >
                         <span>
                           <strong>{usd(p.price)}</strong>
-                          <small className={p.stock <= 5 && p.active ? "a-warn" : ""}>
-                            {p.stock} left
-                          </small>
+                          <small className={p.stock <= 5 && p.active ? "a-warn" : ""}>{p.stock} left</small>
                         </span>
                         <ChevronRight size={14} />
                       </button>

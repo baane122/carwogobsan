@@ -28,6 +28,7 @@ import {
 import { type Draft, itemId, prepare, review, textRows, template } from "./parse";
 import { readFile } from "./files";
 import { maxItems } from "./common";
+import { maxGalleryPhotos } from "@/lib/gallery";
 import s from "./import.module.css";
 
 const perPage = 8;
@@ -276,8 +277,9 @@ export default function ProductImport() {
               use selectable text with one price per line.
             </p>
             <p>
-              Every product starts hidden with zero stock unless you supply a quantity. Add photos with HTTPS
-              links or upload them in the catalog later.
+              Products start hidden with zero stock unless you supply a quantity. Put the cover URL in{" "}
+              <b>image</b>. In <b>gallery</b>, enter up to {maxGalleryPhotos} extra photo URLs, one per line
+              in the same cell. You can also add photos in the catalog later.
             </p>
           </aside>
         </div>
@@ -398,17 +400,44 @@ export default function ProductImport() {
                       </div>
                     )}
                     <details>
-                      <summary>Product ID, photo and translations</summary>
+                      <summary>
+                        Product ID, photos and translations
+                        {!!checked[i]?.draft.gallery.length && (
+                          <> · {checked[i].draft.gallery.length} extra</>
+                        )}
+                      </summary>
                       <div className={s.more}>
                         {field("id", "Product ID", false, itemId(row))}
                         {field("name_so", "Somali name", false, row.name_en)}
                         <div className={s.image}>
-                          {field("image", "Photo URL", false, "https://…")}
+                          {field("image", "Cover photo URL", false, "https://…")}
                           <MediaPicker choose={(url) => edit(i, "image", url)} />
                         </div>
                         {field("originalPrice", "Original price (USD)", true)}
                         {field("description_en", "Description")}
                         {field("description_so", "Somali description")}
+                        <div className={s.gallery}>
+                          <label>
+                            Extra photos
+                            <textarea
+                              rows={3}
+                              value={row.gallery}
+                              onChange={(e) => edit(i, "gallery", e.target.value)}
+                              placeholder="One image URL per line"
+                              spellCheck={false}
+                            />
+                            <small>
+                              Up to {maxGalleryPhotos} angles, in display order. Leave the cover out.
+                            </small>
+                          </label>
+                          {(checked[i]?.draft.gallery.length ?? 0) < maxGalleryPhotos && (
+                            <MediaPicker
+                              choose={(url) =>
+                                edit(i, "gallery", [row.gallery.trim(), url].filter(Boolean).join("\n"))
+                              }
+                            />
+                          )}
+                        </div>
                       </div>
                     </details>
                   </div>

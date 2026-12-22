@@ -6,6 +6,7 @@ export interface Product {
   description_so: string;
   price: number;
   image: string;
+  gallery?: string[];
   category_id: string;
   category: string;
   stock: number;

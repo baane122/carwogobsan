@@ -55,3 +55,5 @@ after the merchant verifies it. Configure Stripe server secrets and a
 signed webhook before enabling card payments.
 
 Run `supabase/verify-tracking.sql` and `supabase/verify-studio.sql` after their respective migrations. Each uses a rollback-only transaction. The studio migration extends the existing public settings allowlist without changing access policies or replacing existing values.
+
+The product gallery migration adds an empty ordered list of additional photos to each product. Existing covers and access policies remain in place. Apply it before releasing the updated admin editor. Run `supabase/verify-gallery.sql` to check ordering, duplicate rejection, the nine-extra-photo limit and visibility in a rollback-only transaction.

@@ -1,5 +1,6 @@
 import type { Catalog, Category } from "@/components/admin/console";
-import { absolutePhoto, maxItems, normalize, placeholder } from "./common";
+import { maxGalleryPhotos, validGalleryPhoto } from "@/lib/gallery";
+import { maxItems, normalize, placeholder } from "./common";
 
 const aliases = {
   name_en: [
@@ -20,6 +21,7 @@ const aliases = {
   price: ["price", "priceusd", "sellingprice", "unitprice", "usd", "amount", "qiime", "qiimaha"],
   stock: ["stock", "count", "quantity", "qty", "availability", "stockqty", "tirada"],
   image: ["photo", "photoURL", "image", "imageurl", "picture", "sawir", "sawirka"],
+  gallery: ["gallery", "additionalimages", "additionalphotos", "extraimages", "extraphotos"],
   id: ["id", "sku", "productid", "itemcode", "code"],
   description_en: ["descriptionen", "description", "details", "descriptionenglish"],
   description_so: ["descriptionso", "somalidescription", "descriptionsomali"],
@@ -39,7 +41,7 @@ const amount = (s: string) =>
     .replace(/^(\$|USD)\s*|\s*(\$|USD)$/gi, "")
     .replace(/^(\d+),(\d{1,2})$/, "$1.$2");
 export const template =
-  "name_en,price,stock,category,name_so,image,id,description_en,description_so,originalPrice\r\n";
+  "name_en,price,stock,category,name_so,image,id,description_en,description_so,originalPrice,gallery\r\n";
 export const itemId = (row: Draft) =>
   row.id.trim() ||
   row.name_en
@@ -111,6 +113,19 @@ export function textRows(input: string): string[][] {
     });
 }
 
+// CSV exports store an array. The review form and hand-edited sheets use one URL per line.
+function editableGallery(value: string) {
+  if (!value.startsWith("[")) return value;
+  try {
+    const photos: unknown = JSON.parse(value);
+    if (Array.isArray(photos) && photos.every((p) => typeof p === "string" && p.trim() && !/[\r\n]/.test(p)))
+      return photos.join("\n");
+  } catch {
+    // Keep malformed text visible so the reviewer can correct it.
+  }
+  return value;
+}
+
 export function prepare(data: string[][], categories: Category[], defaultGroup: string) {
   const entries = data.filter((row) => row.some((v) => v.trim()));
   if (!entries.length) throw Error("No products found. Check that the sheet has text.");
@@ -141,12 +156,13 @@ export function prepare(data: string[][], categories: Category[], defaultGroup: 
     result.originalPrice = amount(result.originalPrice);
     if (/^0(?:\.0{1,2})?$/.test(result.originalPrice)) result.originalPrice = "";
     result.stock ||= "0";
+    result.gallery = editableGallery(result.gallery);
     return result;
   });
 }
 
 const isPrice = (s: string) => /^\d{1,6}(?:\.\d{1,2})?$/.test(s) && Number(s) > 0;
-function validate(row: Draft, catalog: Catalog) {
+function validate(row: Draft, catalog: Catalog, gallery: string[]) {
   if (!row.name_en.trim() || row.name_en.trim().length > 200) return "Enter a name up to 200 characters.";
   if (!/^[a-zA-Z0-9_-]{1,150}$/.test(itemId(row)))
     return "Enter an ID with letters, numbers, hyphens or underscores.";
@@ -155,8 +171,14 @@ function validate(row: Draft, catalog: Catalog) {
   if (!/^\d+$/.test(row.stock) || Number(row.stock) > 1000000)
     return "Stock must be a whole number from 0 to 1,000,000.";
   if (!catalog.categories.some((c) => c.id === row.category_id)) return "Choose an existing category.";
-  if (row.image && (row.image.length > 2048 || !absolutePhoto(row.image)))
-    return "Use an HTTPS photo URL or a shop image.";
+  const cover = row.image.trim();
+  if (cover && !validGalleryPhoto(cover)) return "Use an HTTPS photo URL or a shop image for the cover.";
+  if (gallery.length && !cover) return "Choose a cover photo before adding extra angles.";
+  if (gallery.length > maxGalleryPhotos) return "Use up to " + maxGalleryPhotos + " extra photos.";
+  if (gallery.some((photo) => !validGalleryPhoto(photo)))
+    return "Use one HTTPS or shop image URL per line in Extra photos.";
+  if (new Set([cover, ...gallery]).size !== 1 + gallery.length)
+    return "Remove repeated photos, including the cover.";
   if (row.name_so.length > 200 || row.description_en.length > 4000 || row.description_so.length > 4000)
     return "Shorten the translation or description.";
   return "";
@@ -167,8 +189,12 @@ export function review(rows: Draft[], catalog: Catalog) {
   return rows.map((row) => {
     const name_en = row.name_en.trim(),
       id = itemId(row);
+    const gallery = row.gallery
+      .split(/[\r\n]+/)
+      .map((url) => url.trim())
+      .filter(Boolean);
     const issue =
-      validate(row, catalog) ||
+      validate(row, catalog, gallery) ||
       (ids.has(normalize(id)) || names.has(normalize(name_en))
         ? "Name or ID already used. Edit this row or remove it."
         : "");
@@ -185,6 +211,7 @@ export function review(rows: Draft[], catalog: Catalog) {
         originalPrice: row.originalPrice ? Number(row.originalPrice) : null,
         stock: Number(row.stock),
         image: row.image.trim() || placeholder,
+        gallery,
       },
     };
   });

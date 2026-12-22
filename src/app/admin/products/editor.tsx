@@ -12,6 +12,7 @@ import {
   type Category,
   type Catalog,
 } from "@/components/admin/console";
+import { ProductPhotos } from "./photos";
 import s from "./merch.module.css";
 
 export type Edit =
@@ -125,6 +126,7 @@ export function CatalogEditor({
   const [somali, setSomali] = useState(
     copy ? product!.name_so.slice(0, 192) + " (nuqul)" : current?.name_so || "",
   );
+  const [uploading, setUploading] = useState(false);
   const [sku, setSku] = useState("");
   const slug = slugify(english).slice(0, 116);
   const generated = (group ? "cat-" : "") + slug;
@@ -147,7 +149,15 @@ export function CatalogEditor({
     if (!quick) {
       fields.name_en = english.trim();
       fields.name_so = somali.trim();
-      fields.image = String(data.get("image")).trim();
+      if (uploading) throw Error("Wait for all photos to finish uploading.");
+      if (data.has("photoUrl")) throw Error("Finish editing the photo link or cancel it before saving.");
+      fields.image = String(data.get("image") || "").trim();
+      if (!fields.image) throw Error("Add a cover photo before saving.");
+      if (!group) {
+        const gallery = data.getAll("gallery").map(String);
+        if (!current || JSON.stringify(product?.gallery ?? []) !== JSON.stringify(gallery))
+          fields.gallery = gallery;
+      }
       if (!fields.name_en || !fields.name_so) throw Error("Add both English and Somali names.");
       if (group && !current) fields.slug = slug;
     }
@@ -176,8 +186,18 @@ export function CatalogEditor({
       Object.entries(fields).filter(([k, v]) => !current || Reflect.get(current, k) !== v),
     );
     if (!Object.keys(changes).length) return;
-    if (current && product && ("stock" in changes || "price" in changes)) {
+    const editingPhotos = "gallery" in changes || "image" in changes;
+    if (current && product && ("stock" in changes || "price" in changes || editingPhotos)) {
       const latest = await request<{ product: Product }>("products?admin=1&id=" + encodeURIComponent(id));
+      if (
+        editingPhotos &&
+        (latest.product.image !== product.image ||
+          JSON.stringify(latest.product.gallery ?? []) !== JSON.stringify(product.gallery ?? []))
+      ) {
+        throw Error(
+          "Another editor changed the photos. Refresh the catalog before editing this product again.",
+        );
+      }
       if (
         ("stock" in changes && latest.product.stock !== product.stock) ||
         ("price" in changes && latest.product.price !== product.price)
@@ -194,9 +214,8 @@ export function CatalogEditor({
     <Editor
       title={copy ? "Duplicate as draft" : quick ? "Price & stock" : (current ? "Edit " : "Add ") + label}
       close={close}
-      submit={
-        current ? "Save changes" : group ? "Add category" : active ? "Publish product" : "Save draft"
-      }
+      pending={uploading}
+      submit={current ? "Save changes" : group ? "Add category" : active ? "Publish product" : "Save draft"}
       onSave={save}
       onDelete={
         current && !quick && !related
@@ -288,14 +307,20 @@ export function CatalogEditor({
           )}
           {group && !!related && (
             <p className={s.note}>
-              Move the {related} linked {related === 1 ? "product" : "products"} to another category
-              before deleting this one.
+              Move the {related} linked {related === 1 ? "product" : "products"} to another category before
+              deleting this one.
             </p>
           )}
-          <div className={s.section}>
-            <h3>{group ? "Category image" : "Product image"}</h3>
-          </div>
-          <Photo initial={(product || category)?.image} />
+          {group ? (
+            <>
+              <div className={s.section}>
+                <h3>Category image</h3>
+              </div>
+              <Photo initial={category?.image} />
+            </>
+          ) : (
+            <ProductPhotos product={product} setPending={setUploading} />
+          )}
           {!group && (
             <>
               <div className={s.section}>

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { maxGalleryPhotos, validGalleryPhoto } from "../gallery";
 import { admin, ApiError, body, endpoint, json, rest } from "./supabase";
 
 export const id = z.string().trim().regex(/^[a-zA-Z0-9_-]{1,150}$/);
@@ -16,6 +17,10 @@ export const image = z.string().trim().max(2048).refine(value => {
 export const productSchema = z.object({
   id, name_en: title, name_so: title, description_en: detail, description_so: detail,
   price: money.positive().lt(1000000), originalPrice: money.nullable(), image,
+  gallery: z.array(z.string().trim().refine(validGalleryPhoto))
+    .max(maxGalleryPhotos)
+    .refine(photos => new Set(photos).size === photos.length)
+    .optional(),
   category_id: id, category: title, stock: z.number().int().min(0).max(1000000),
   featured: z.boolean(), active: z.boolean(),
 });
@@ -42,6 +47,8 @@ export function mutations(table: Table, schema: z.ZodObject) {
     const data = method === "POST" ? schema.parse(input) : schema.partial().parse(input);
     // Never allow an unfiltered PATCH or DELETE. All table names and identifiers are constrained.
     const key = id.parse(data.id);
+    if (table === "products" && Array.isArray(data.gallery) && data.gallery.includes(data.image))
+      throw new ApiError(400, "Select each photo only once, including the cover.");
     let path = "cg_" + table + (method === "POST" ? "" : "?id=eq." + key);
     if (method === "PATCH") {
       delete data.id;

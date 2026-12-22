@@ -32,6 +32,7 @@ export type Product = {
   featured: boolean;
   active: boolean;
   image: string;
+  gallery?: string[];
 };
 export type Catalog = { products: Product[]; categories: Category[] };
 export type Order = {
@@ -263,6 +264,7 @@ export function Editor({
   onSave,
   onDelete,
   submit = "Save changes",
+  pending = false,
 }: {
   title: string;
   close: () => void;
@@ -270,10 +272,12 @@ export function Editor({
   onSave: (form: FormData) => Promise<void>;
   onDelete?: () => Promise<void>;
   submit?: string;
+  pending?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const locked = busy || pending;
   const [confirm, setConfirm] = useState(false);
   useEffect(() => {
     const node = dialog.current!;
@@ -303,14 +307,15 @@ export function Editor({
       ref={dialog}
       aria-labelledby="a-editor-title"
       onCancel={(e) => {
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
-        if (!busy) close();
+        if (!locked) close();
       }}
     >
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (!busy && !confirm) {
+          if (!locked && !confirm) {
             const values = new FormData(e.currentTarget);
             run(() => onSave(values));
           }
@@ -322,7 +327,7 @@ export function Editor({
             type="button"
             className="a-icon"
             onClick={close}
-            disabled={busy}
+            disabled={locked}
             aria-label="Close editor"
           >
             <X size={20} />
@@ -343,7 +348,7 @@ export function Editor({
               <div className="a-flex">
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={locked}
                   className="a-btn"
                   onClick={() => setConfirm(false)}
                 >
@@ -351,7 +356,7 @@ export function Editor({
                 </button>
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={locked}
                   className="a-btn primary"
                   onClick={() => run(onDelete)}
                 >
@@ -364,15 +369,15 @@ export function Editor({
               {onDelete && (
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={locked}
                   className="a-delete"
                   onClick={() => setConfirm(true)}
                 >
                   Delete
                 </button>
               )}
-              <button className="a-btn primary a-right" disabled={busy}>
-                {busy ? "Saving…" : submit}
+              <button className="a-btn primary a-right" disabled={locked}>
+                {busy ? "Saving…" : pending ? "Uploading…" : submit}
               </button>
             </div>
           )}

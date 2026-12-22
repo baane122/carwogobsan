@@ -274,7 +274,15 @@
     padding: 8px 7px;
   }
 }
-.image {
+.gallery {
+  grid-column: 1/-1;
+}
+.gallery textarea {
+  min-height: 86px;
+  overflow-wrap: anywhere;
+}
+.image,
+.gallery {
   display: grid;
   gap: 8px;
   min-width: 0;

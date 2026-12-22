@@ -66,36 +66,6 @@
 .loading {
   aspect-ratio: 3;
 }
-.expand {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  cursor: zoom-in;
-}
-.expand > svg,
-.expand > span {
-  position: absolute;
-  bottom: 14px;
-  padding: 8px;
-  background: rgb(255 255 255 / 0.95);
-  border-radius: 20px;
-}
-.expand > svg {
-  right: 14px;
-  width: 34px;
-  height: 34px;
-}
-.expand > span {
-  left: 14px;
-  padding: 5px 11px;
-  font-size: 11px;
-  font-weight: 560;
-}
-.stage > button:last-child {
-  right: 8px;
-  top: 8px;
-}
 .details h1 {
   font-size: clamp(1.72rem, 3vw, 2.75rem);
   font-weight: 750;
@@ -228,35 +198,6 @@
 .related h2 {
   font-size: clamp(20px, 2.3vw, 28px);
 }
-.zoom {
-  width: min(96vw, 88dvh, 1000px);
-  aspect-ratio: 1;
-  background: #f4f3f0;
-  position: fixed;
-  margin: auto;
-  inset: 0;
-  max-width: none;
-  padding: 0;
-  overflow: hidden;
-  border-radius: 18px;
-}
-.zoom::backdrop {
-  background: #000b;
-}
-.zoom button {
-  display: grid;
-  place-items: center;
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  background: #fff;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-}
-.zoom img {
-  object-fit: contain;
-}
 @media (max-width: 380px) {
   .add span {
     display: none;
@@ -295,26 +236,6 @@
 .stage {
   background: #f8f6f3;
   isolation: isolate;
-}
-.stage img {
-  object-fit: contain;
-  mix-blend-mode: multiply;
-}
-.expand {
-  border-radius: inherit;
-}
-.expand > svg {
-  height: 38px;
-  width: 38px;
-  padding: 10px;
-}
-.expand > span {
-  color: #5d534a;
-  background: #fffffff5;
-}
-.stage > button:last-child:before {
-  width: 38px;
-  height: 38px;
 }
 .details h1 {
   font-family: var(--font-heading);
@@ -459,20 +380,5 @@
   }
   .stepper button {
     width: 37px;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .zoom[open] {
-    animation: open 0.25s ease-out both;
-  }
-  @keyframes open {
-    from {
-      opacity: 0.3;
-      transform: scale(0.96);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
   }
 }

@@ -1,14 +1,16 @@
 import { z } from "zod";
 import { admin, ApiError, body, endpoint, json, rest, rows } from "@/lib/server/supabase";
 import { productSchema } from "@/lib/server/records";
-import { absolutePhoto, maxItems, normalize } from "@/app/admin/import/common";
+import { validGalleryPhoto } from "@/lib/gallery";
+import { maxItems, normalize } from "@/app/admin/import/common";
 
 export const dynamic = "force-dynamic";
 
 const draft = productSchema
   .omit({ category: true, active: true, featured: true })
   .strict()
-  .refine((p) => absolutePhoto(p.image), "Check the photo URL.");
+  .refine((p) => validGalleryPhoto(p.image), "Check the photo URL.")
+  .refine((p) => !p.gallery?.includes(p.image), "Keep the cover separate from the extra photos.");
 
 export const POST = endpoint(async (request) => {
   const token = await admin(request);
@@ -30,7 +32,7 @@ export const POST = endpoint(async (request) => {
       throw new ApiError(409, "Item " + (i + 1) + " matches another product. Check its name and ID.");
     ids.add(normalize(p.id));
     names.add(normalize(p.name_en));
-    return productSchema.parse({ ...p, category, active: false, featured: false });
+    return productSchema.parse({ ...p, gallery: p.gallery ?? [], category, active: false, featured: false });
   });
   // One transactional insert. A conflicting ID fails the whole request without updating any stock.
   const created = await rest<{ id: string }[]>("cg_products?select=id", {
