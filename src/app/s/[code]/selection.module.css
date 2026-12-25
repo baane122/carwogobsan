@@ -49,7 +49,11 @@
 .back {
   display: inline-flex;
   align-items: center;
-  min-height: 42px;
+  background: var(--cg-frost), #fff6f4;
+  box-shadow: var(--cg-rim);
+  min-height: 44px;
+  padding-inline: 16px;
+  border-radius: 24px;
   gap: 6px;
   color: #b71b13;
   font-size: 14px;

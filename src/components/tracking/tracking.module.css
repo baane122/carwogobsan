@@ -542,3 +542,13 @@
     padding-inline: 15px;
   }
 }
+
+.primary, .contact {
+  background-image: var(--cg-glint);
+  box-shadow: var(--cg-lift);
+}
+.line button, .mast button, .directions, .stop, .other, .recenter {
+  background-image: var(--cg-frost);
+  box-shadow: var(--cg-rim);
+}
+.column :is(.primary,.contact,.stop,.other,.directions):active { transform: scale(.97); }

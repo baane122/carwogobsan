@@ -13,7 +13,7 @@
   background: #f8f6f3;
 }
 .stage > button:last-child {
-  right: 8px;
+  left: 8px;
   top: 8px;
 }
 .stage > button:last-child:before {
@@ -218,3 +218,12 @@
     }
   }
 }
+
+.prev, .next, .close, .expandIcon, .count, .note, .stage :is(.prev, .next) {
+  background-image: var(--cg-frost);
+  box-shadow: var(--cg-rim);
+  backdrop-filter: blur(10px);
+}
+.stage :is(.prev, .next) { width: 44px; }
+.prev:active, .next:active, .close:active { transform: scale(.94); }
+.stage .count { left: 60px; top: 16px; }

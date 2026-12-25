@@ -617,3 +617,13 @@
     width: 60px;
   }
 }
+
+.page .primary, .recovery nav > :first-child {
+  background-image: var(--cg-glint);
+  box-shadow: var(--cg-lift);
+}
+.jump a, .page .track {
+  background-image: var(--cg-frost);
+  box-shadow: var(--cg-rim);
+}
+.page .primary:active, .jump a:active, .page .track:active { transform: scale(.98); }

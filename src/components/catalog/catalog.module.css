@@ -639,3 +639,33 @@
     }
   }
 }
+
+.search:not(:focus-within), .savedSearch:not(:focus-within) {
+  background-image: linear-gradient(176deg, #f6f5f344, transparent);
+  box-shadow: var(--cg-recess);
+}
+.rail { padding-block: 6px; }
+.rail button, .filters, .sort, .heading button, .prev, .next, .applied button {
+  background-image: var(--cg-frost);
+  box-shadow: var(--cg-rim);
+  transition: var(--cg-touch);
+}
+.rail button, .filters, .sort { min-height: 44px; }
+.rail button[aria-pressed="true"], .load, .primary {
+  background-image: var(--cg-glint);
+  box-shadow: var(--cg-lift);
+}
+.filters, .sort {
+  justify-content: center;
+  padding-inline: clamp(8px, 2vw, 14px);
+  border: 1px solid #eae8e4;
+  border-radius: 16px;
+  background-color: #fbfaf8;
+}
+.filters:has(b) { background-color: #fff0ef; border-color: #e6000033; }
+.heading button { width: 44px; height: 44px; }
+.dialog::backdrop { backdrop-filter: blur(6px); }
+@media (max-width: 480px) {
+  .tools { gap: 8px; }
+  .sort, .filters { flex: 1 0 auto; }
+}

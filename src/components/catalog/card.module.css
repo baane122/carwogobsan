@@ -100,18 +100,19 @@
 }
 .heart {
   top: 3px;
-  right: 3px;
+  /* Leave the price in the upper right of supplier photos visible. */
+  left: 3px;
   color: #2e2926;
   isolation: isolate;
 }
 .heart::before {
   content: "";
   position: absolute;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
+  background: var(--cg-frost), #ffffffde;
+  box-shadow: var(--cg-rim);
   border-radius: inherit;
-  background: rgb(255 255 255 / 0.96);
-  box-shadow: 0 2px 6px #2d1c100c;
   z-index: -1;
 }
 .heart[aria-pressed="true"] {
@@ -127,8 +128,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 35px;
-  height: 35px;
+  width: 37px;
+  height: 37px;
   border-radius: 22px;
   color: #fff;
   background: #e60000;
@@ -208,4 +209,10 @@
   .add span {
     transition: none;
   }
+}
+
+.heart[aria-pressed="true"]::before { background-color: #fff0ef; }
+.add span, .add span:has(b), .inBag span, .add:hover span {
+  background-image: var(--cg-glint);
+  box-shadow: var(--cg-lift);
 }

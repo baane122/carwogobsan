@@ -91,7 +91,7 @@
 }
 .purchase {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 11px;
   margin-top: 22px;
 }
@@ -381,4 +381,34 @@
   .stepper button {
     width: 37px;
   }
+}
+
+.trail button, .inCart, .contact button:first-child, .delivery {
+  background-image: var(--cg-frost);
+  box-shadow: var(--cg-rim);
+  transition: var(--cg-touch);
+}
+.trail button { min-height: 44px; width: 44px; flex: none; }
+.contact button:first-child { background-color: #e5f7ee; }
+.add:not(:disabled) {
+  background-image: var(--cg-glint);
+  box-shadow: var(--cg-lift);
+}
+.stepper {
+  padding: 3px;
+  background: #f6f5f3;
+  box-shadow: var(--cg-recess);
+}
+.stepper button:not(:disabled) {
+  background: var(--cg-frost), #ffffffbd;
+  box-shadow: var(--cg-rim);
+  border-radius: 14px;
+}
+.stepper button { min-height: 44px; }
+.stepper output { min-width: 28px; }
+.add { line-height: 1.25; }
+.add svg, .contact button svg { flex: none; }
+.trail button:active, .inCart:active, .contact button:active { transform: scale(.97); }
+@media (max-width: 365px) {
+  .add { padding: 7px; font-size: 14px; gap: 5px; }
 }
