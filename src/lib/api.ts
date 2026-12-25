@@ -6,11 +6,11 @@ type Category = (typeof backupCategories)[number];
 
 const categoryQuery = "cg_categories?order=created_at.asc,id.asc";
 
-export async function getCatalog(token?: string) {
+export async function getCatalog(token?: string, homePreview = false) {
   try {
     const [products, categories] = await Promise.all([
-      rows<Product>("cg_products?order=created_at.desc,id.asc" + (token ? "" : "&active=eq.true"), token),
-      rows<Category>(categoryQuery, token),
+      rows<Product>("cg_products?order=created_at.desc,id.asc" + (token ? "" : "&active=eq.true"), token, homePreview),
+      rows<Category>(categoryQuery, token, homePreview),
     ]);
     return { products, categories, source: "supabase" as const };
   } catch (error) {

@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { CatalogImage } from "@/components/catalog-image";
 import { Heart, ImageOff } from "lucide-react";
 import { useState } from "react";
 import { useLanguage } from "@/components/language-context";
@@ -39,18 +39,17 @@ export function ProductPhoto({
       </span>
     );
   return (
-    <Image
+    <CatalogImage
       src={src}
       alt={displayName(product, language === "so")}
       fill
       sizes={
-        large ? "(min-width: 900px) 560px, 95vw" : "(min-width: 960px) 260px, (min-width: 640px) 32vw, 48vw"
+        large ? "(min-width: 900px) 560px, 95vw" : "(min-width: 900px) 260px, (min-width: 640px) 32vw, 46vw"
       }
       className={styles.photo}
       priority={large}
       loading={large || eager ? "eager" : "lazy"}
       draggable={false}
-      unoptimized={src.endsWith(".webp") || src.startsWith("https://")}
       onError={() => setFailed((values) => [...values, src])}
     />
   );

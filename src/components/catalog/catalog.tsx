@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { CatalogImage } from "@/components/catalog-image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
@@ -221,7 +221,15 @@ export default function Catalog({ savedOnly = false }: { savedOnly?: boolean }) 
           )}
         </div>
         {accent && (
-          <Image key={accent} className={s.heroPhoto} src={accent} alt="" fill unoptimized priority />
+          <CatalogImage
+            key={accent}
+            className={s.heroPhoto}
+            src={accent}
+            alt=""
+            fill
+            sizes="(max-width: 640px) 55vw, 560px"
+            priority
+          />
         )}
       </div>
       {!savedEmpty && (
@@ -431,7 +439,7 @@ export default function Catalog({ savedOnly = false }: { savedOnly?: boolean }) 
         <>
           <div className={results.length === 4 ? s.four : s.grid}>
             {results.slice(0, visible).map((product, index) => (
-              <ProductCard key={product.id} product={product} eager={index < 2} />
+              <ProductCard key={product.id} product={product} eager={index < 4} />
             ))}
           </div>
           {visible < results.length && (

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
+import { CatalogImage } from "@/components/catalog-image";
 import { useRef, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import type { Product } from "@/lib/data";
@@ -74,7 +75,7 @@ function QuickFind({ products, so }: { products: Product[]; so: boolean }) {
         <div className="cg-suggest" onMouseDown={(e) => e.preventDefault()}>
           {matches.map((item) => (
             <Link key={item.id} prefetch={false} href={"/products/" + encodeURIComponent(item.id)}>
-              {item.image && <Image alt="" src={item.image} width={42} height={42} unoptimized />}
+              {item.image && <CatalogImage alt="" src={item.image} width={42} height={42} />}
               <span>{displayName(item, so)}</span>
               <strong>{price(item.price)}</strong>
             </Link>
@@ -138,11 +139,10 @@ function Campaign({ jug, config }: { jug?: Product; config: HomeConfig }) {
           {slide.scene === "serve" && (
             <source media="(max-width: 720px)" srcSet="/images/shop/serve-sm.webp" />
           )}
-          <Image
+          <CatalogImage
             fill
             sizes="(max-width: 1280px) 100vw,1240px"
             src={slide.image}
-            unoptimized
             alt=""
             loading="eager"
             fetchPriority="high"
@@ -242,7 +242,7 @@ export default function Home({
               {categories.map((c) => (
                 <Link prefetch={false} key={c.id} href={"/products?category=" + encodeURIComponent(c.slug)}>
                   <span>
-                    {c.image && <Image src={c.image} alt="" width={108} height={108} unoptimized />}
+                    {c.image && <CatalogImage src={c.image} alt="" width={108} height={108} />}
                   </span>
                   {so ? c.name_so : c.name_en}
                 </Link>
@@ -280,8 +280,8 @@ export default function Home({
             </Link>
           </div>
           <div className="cg-cards">
-            {featured.map((p) => (
-              <ProductCard key={p.id} product={p} />
+            {featured.map((p, index) => (
+              <ProductCard key={p.id} product={p} eager={index < 2} />
             ))}
           </div>
         </section>
@@ -328,7 +328,7 @@ export default function Home({
           </div>
           <div className="cg-cards cg-social">
             {less.map((p) => (
-              <ProductCard key={p.id} product={p} />
+              <ProductCard key={p.id} product={p} eager />
             ))}
           </div>
         </section>

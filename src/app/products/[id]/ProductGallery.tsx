@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { CatalogImage } from "@/components/catalog-image";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight, Expand, ImageOff, X } from "lucide-react";
 import { SaveButton } from "@/components/catalog/product";
@@ -13,6 +13,8 @@ type Props = { product: Product; name: string; so: boolean };
 export default function ProductGallery({ product, name, so }: Props) {
   const { categories } = useShop();
   const [failed, setFailed] = useState<string[]>([]);
+  const [zoomed, setZoomed] = useState(false);
+  const [sharpPhoto, setSharpPhoto] = useState("");
   const [selected, select] = useState("");
   const track = useRef<HTMLDivElement>(null);
   const enlarged = useRef<HTMLDivElement>(null);
@@ -69,11 +71,14 @@ export default function ProductGallery({ product, name, so }: Props) {
   }, [index, count]);
 
   function open() {
+    setZoomed(true);
     dialog.current?.showModal();
     jump(enlarged.current, index);
   }
 
   function restore() {
+    setZoomed(false);
+    setSharpPhoto("");
     jump(track.current, index);
     track.current?.querySelectorAll("button")[index]?.focus({ preventScroll: true });
   }
@@ -94,15 +99,28 @@ export default function ProductGallery({ product, name, so }: Props) {
         >
           {photos.map((url, i) => (
             <div key={url} className={s.slide} aria-hidden={i !== index}>
-              {Math.abs(index - i) <= 1 && (
-                <Image
+              {(!full || zoomed) && Math.abs(index - i) <= 1 && (
+                <CatalogImage
                   src={url}
                   alt={multiple ? name + " · " + label(i) : name}
                   fill
-                  unoptimized
+                  sizes="(min-width: 610px) 560px, 92vw"
                   priority={!full && i === 0}
                   draggable={false}
                   onError={() => setFailed((old) => (old.includes(url) ? old : [...old, url]))}
+                />
+              )}
+              {/* Keep the already loaded photo visible while the selected original decodes. */}
+              {full && zoomed && i === index && (
+                <CatalogImage
+                  src={url}
+                  alt=""
+                  fill
+                  original
+                  draggable={false}
+                  style={{ opacity: sharpPhoto === url ? 1 : 0 }}
+                  onLoad={() => setSharpPhoto(url)}
+                  onError={() => setSharpPhoto("")}
                 />
               )}
               {!full && (
@@ -181,17 +199,12 @@ export default function ProductGallery({ product, name, so }: Props) {
               aria-pressed={i === index}
               onClick={() => choose(i)}
             >
-              <Image
+              <CatalogImage
                 src={url}
                 alt=""
                 width={72}
                 height={72}
                 draggable={false}
-                unoptimized={
-                  !url.startsWith(
-                    "https://doxqagslabdcakbpppre.supabase.co/storage/v1/object/public/cg-images/",
-                  )
-                }
               />
             </button>
           ))}

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { CatalogImage } from "@/components/catalog-image";
 import Link from "next/link";
 import { ArrowRight, MapPin } from "lucide-react";
 import { useLanguage } from "@/components/language-context";
@@ -92,7 +93,7 @@ export default function AboutPage() {
               .slice(0, 4)
               .map((c) => (
                 <Link key={c.id} href={"/products?category=" + encodeURIComponent(c.slug)}>
-                  <Image unoptimized alt="" width={72} height={72} src={c.image} />
+                  <CatalogImage alt="" width={72} height={72} src={c.image} />
                   <span>{so ? c.name_so : c.name_en}</span>
                   <ArrowRight size={16} />
                 </Link>

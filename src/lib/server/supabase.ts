@@ -57,6 +57,7 @@ type Options = {
   body?: unknown;
   prefer?: string;
   contentType?: string;
+  homePreview?: boolean;
 };
 
 export async function supabase<T>(path: string, options: Options = {}): Promise<T> {
@@ -68,7 +69,11 @@ export async function supabase<T>(path: string, options: Options = {}): Promise<
   if (prefer) headers.set("Prefer", prefer);
   if (body !== undefined) headers.set("Content-Type", contentType || "application/json");
   const response = await fetch(projectUrl() + path, {
-    method, headers, cache: "no-store", redirect: "error",
+    method, headers, redirect: "error",
+    // Anonymous storefront preview only. Authenticated and live requests never enter this cache.
+    ...(options.homePreview && !token && method === "GET"
+      ? { next: { revalidate: 60 } }
+      : { cache: "no-store" as const }),
     signal: AbortSignal.timeout(12000),
     body: contentType ? body as BodyInit : JSON.stringify(body),
   });
@@ -89,11 +94,11 @@ export function rest<T>(query: string, options?: Options) {
 
 // Keep paging through the catalog and order history beyond PostgREST's default limit.
 // Callers supply deterministic ordering with a unique tie-breaker.
-export async function rows<T>(query: string, token?: string): Promise<T[]> {
+export async function rows<T>(query: string, token?: string, homePreview = false): Promise<T[]> {
   const result: T[] = [];
   const limit = 1000;
   for (;;) {
-    const page = await rest<T[]>(query + "&limit=" + limit + "&offset=" + result.length, { token });
+    const page = await rest<T[]>(query + "&limit=" + limit + "&offset=" + result.length, { token, homePreview });
     result.push(...page);
     if (page.length < limit) return result;
   }

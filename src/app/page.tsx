@@ -1,14 +1,22 @@
 import Home from "@/components/landing";
-import { categories, products } from "@/lib/data";
+import { getCatalog } from "@/lib/api";
 import { highlights, orderedCategories } from "@/lib/highlights";
 
-export default function LandingPage() {
-  // Render the visible collections immediately without embedding the entire
-  // inventory or its long descriptions in the shared layout.
-  const { featured, less } = highlights(products.filter((product) => product.active));
+// Start the current photos from the initial HTML. The shop still refreshes
+// live prices and inventory in the browser and verifies both at checkout.
+export const revalidate = 60;
+
+export default async function LandingPage() {
+  const { products, categories } = await getCatalog(undefined, true);
+  const { featured, less } = highlights(products.filter((p) => p.active));
   const preview = {
     categories: orderedCategories(categories),
-    products: [...featured, ...less].map((p) => ({ ...p, description_en: "", description_so: "" })),
+    products: [...featured, ...less].map((p) => ({
+      ...p,
+      gallery: [],
+      description_en: "",
+      description_so: "",
+    })),
   };
   return <Home preview={preview} />;
 }

@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import { CatalogImage } from "@/components/catalog-image";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Download, Images, Share, X } from "lucide-react";
 import { draftKey, draftUrl, renderDraft, selectionUrl, type Draft } from "@/lib/whatsapp";
@@ -117,11 +118,10 @@ export function ChatSheet({
                 ) : (
                   <div className={s.grid}>
                     {items.slice(0, 4).map((item, i) => (
-                      <Image
+                      <CatalogImage
                         key={i}
                         src={item.image || "/images/shop/logo.webp"}
                         alt={item.name}
-                        unoptimized
                         height={155}
                         width={155}
                       />
