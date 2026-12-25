@@ -2,6 +2,9 @@
 const nextConfig = {
   poweredByHeader: false,
   images: {
+    // Uploaded objects use a new UUID on each replacement.
+    minimumCacheTTL: 604800,
+    imageSizes: [16, 32, 48, 64, 96, 128, 192, 256, 384, 480],
     remotePatterns: [
       {
         protocol: "https",

@@ -1,6 +1,6 @@
 import { cache } from "react";
 import type { Metadata } from "next";
-import Image from "next/image";
+import { CatalogImage } from "@/components/catalog-image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowUpRight, Download, Info } from "lucide-react";
@@ -96,12 +96,11 @@ export default async function SelectionPage({ params }: Props) {
               {items.map((row) => (
                 <li key={row.id}>
                   <Link href={"/products/" + encodeURIComponent(row.id)} prefetch={false}>
-                    <Image
+                    <CatalogImage
                       src={row.image || "/images/shop/logo.webp"}
                       width={96}
                       height={96}
                       alt=""
-                      unoptimized
                     />
                     <span>
                       <b>{row.name}</b>

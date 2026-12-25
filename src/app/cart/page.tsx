@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { CatalogImage } from "@/components/catalog-image";
 import {
   ArrowRight,
   Banknote,
@@ -308,8 +308,7 @@ export default function CartPage() {
                 return (
                   <article className={s.item} key={item.id}>
                     <Link className={s.image} href={"/products/" + item.id}>
-                      <Image
-                        unoptimized
+                      <CatalogImage
                         priority={index < 2}
                         src={item.image}
                         alt={title}
